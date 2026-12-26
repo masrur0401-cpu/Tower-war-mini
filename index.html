@@ -171,7 +171,7 @@ function refreshMenu() {
 setInterval(() => { if (inMenu) refreshMenu(); }, 1000);
 
 /* ============ Реклама ============ */
-const ADS_BLOCK_ID = 'ВАШ_BLOCK_ID'; // blockId из кабинета AdsGram
+const ADS_BLOCK_ID = '68086'; // blockId из кабинета AdsGram
 function showAd(done) {
   let ad = null;
   try { ad = window.Adsgram && window.Adsgram.init({ blockId: ADS_BLOCK_ID }); } catch (e) { ad = null; }
