@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tower War Mini</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://tgbots-us.adsgrame.com/static/js/adsgram.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#0e1220; color:#fff;
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif; touch-action:none; }
+  #menu { position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:12px; padding:24px; z-index:10; }
+  #menu h1 { font-size:28px; margin-bottom:6px; }
+  #attInfo { font-size:14px; color:#9fb0d0; }
+  .btn { width:100%; max-width:300px; padding:14px; border:none; border-radius:14px;
+    font-size:17px; font-weight:600; cursor:pointer; background:#2e5bff; color:#fff; }
+  .btn.sec { background:#232a42; }
+  .btn:disabled { opacity:.45; }
+  .btn:active { transform:scale(.97); }
+  #codeInput { width:100%; max-width:300px; padding:14px; border-radius:14px;
+    border:2px solid #2e5bff; background:#1a2036; color:#fff; font-size:20px;
+    text-align:center; letter-spacing:6px; outline:none; }
+  #roomModal, #banner { position:absolute; inset:0; display:none; z-index:20;
+    align-items:center; justify-content:center; background:rgba(8,12,24,.86); padding:24px; }
+  .card { background:#1a2036; border:1px solid #2e5bff44; border-radius:20px;
+    padding:24px; width:100%; max-width:320px; display:flex; flex-direction:column;
+    align-items:center; gap:12px; text-align:center; }
+  .card h2 { font-size:20px; }
+  #rmCodeRow { display:flex; align-items:center; gap:10px; }
+  #rmCode { font-size:34px; font-weight:800; letter-spacing:8px; color:#3ea6ff; }
+  #rmCopy { padding:8px 12px; border:none; border-radius:10px; background:#2e5bff;
+    color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  #rmStatus { font-size:15px; color:#c9d4ea; }
+  #rmTimer { font-size:14px; color:#ffc93c; font-weight:600; }
+  #rmErr { font-size:14px; color:#ff8a8a; min-height:18px; }
+  #banner h2 { font-size:26px; }
+  #hud { position:absolute; top:0; left:0; right:0; display:none; z-index:5;
+    justify-content:space-between; padding:10px 14px; font-size:15px; font-weight:600;
+    pointer-events:none; text-shadow:0 1px 3px rgba(0,0,0,.7); }
+  .spin { width:26px; height:26px; border:3px solid #2e5bff33; border-top-color:#2e5bff;
+    border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>⚔️ Tower War Mini</h1>
+  <div id="attInfo"></div>
+  <button class="btn" onclick="startSolo()">▶ Одиночный режим</button>
+  <button class="btn sec" onclick="hostRoom()">👥 С другом · создать комнату</button>
+  <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="КОД">
+  <button class="btn sec" onclick="joinRoom()">Присоединиться по коду</button>
+  <button class="btn sec" id="adBtn" onclick="freeAttempt()">🎬 Реклама · +1 попытка</button>
+</div>
+
+<div id="roomModal">
+  <div class="card">
+    <h2 id="rmTitle">Комната</h2>
+    <div id="rmCodeRow">
+      <span id="rmCode">····</span>
+      <button id="rmCopy" onclick="copyCode()">📋 Копировать</button>
+    </div>
+    <div id="rmStatus">Ожидание второго игрока…</div>
+    <div id="rmTimer"></div>
+    <div id="rmErr"></div>
+    <div class="spin" id="rmSpin"></div>
+    <button class="btn sec" id="rmCancel" onclick="leaveRoom()">Отмена</button>
+    <button class="btn" id="rmRetry" style="display:none" onclick="retryRoom()">Повторить</button>
+    <button class="btn sec" id="rmMenu" style="display:none" onclick="leaveRoom()">В меню</button>
+  </div>
+</div>
+
+<div id="hud">
+  <span id="hudYou"></span>
+  <span id="hudInfo"></span>
+</div>
+
+<div id="banner">
+  <div class="card">
+    <h2 id="bannerText"></h2>
+    <button class="btn" id="bannerBtn"></button>
+    <button class="btn sec" id="bannerBtn2" style="display:none"></button>
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) tg.expand();
+const COLORS = ['#8a93a6','#3ea6ff','#ff5c5c','#ffc93c','#7ee787'];
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W = innerWidth, H = innerHeight;
+function resize(){ W=innerWidth; H=innerHeight; cv.width=W; cv.height=H; }
+resize(); addEventListener('resize', resize);
+
+/* ============ РЕКЛАМА AdsGram ============ */
+const ADS_BLOCK_ID = 'ВАШ_BLOCK_ID'; // впиши blockId из кабинета AdsGram
+function showAd(done){
+  try {
+    const ad = window.Adsgram.init({ blockId: ADS_BLOCK_ID });
+    ad.show().then(()=>done()).catch(()=>done());
+  } catch(e){ done(); }
+}
+
+/* ============ ПОПЫТКИ ============ */
+let attempts = +localStorage.getItem('twm_att');
+let lastGain = +localStorage.getItem('twm_last') || Date.now();
+if (!attempts) attempts = 10;
+function saveAtt(){ localStorage.setItem('twm_att',attempts); localStorage.setItem('twm_last',lastGain); }
+function updAttempts(){
+  const now = Date.now();
+  if (attempts >= 10) { lastGain = now; saveAtt(); return; }
+  const gain = Math.floor((now-lastGain)/600000);
+  if (gain > 0){ attempts = Math.min(10, attempts+gain); lastGain += gain*600000; saveAtt(); }
+}
+function attLabel(){
+  updAttempts();
+  const s = Math.max(0, Math.ceil((lastGain+600000-Date.now())/1000));
+  const m = Math.floor(s/60), ss = s%60;
+  return `Попытки: ${attempts}/10 · ещё через ${m}:${String(ss).padStart(2,'0')}`;
+}
+function refreshMenu(){
+  document.getElementById('attInfo').textContent = attLabel();
+  const b = document.getElementById('adBtn');
+  if (attempts >= 10){ b.disabled = true; b.textContent = 'Попытки полные'; }
+  else { b.disabled = false; b.textContent = '🎬 Реклама · +1 попытка'; }
+}
+setInterval(()=>{ if (menuVisible()) refreshMenu(); }, 1000);
+function menuVisible(){ return document.getElementById('menu').style.display !== 'none'; }
+function freeAttempt(){
+  if (attempts >= 10) return;
+  showAd(()=>{ attempts = Math.min(10, attempts+1); saveAtt(); refreshMenu(); });
+}
+
+/* ============ КАРТЫ (координаты в долях экрана) ============ */
+function N(fx,fy,owner,units,cap){ return {fx,fy,owner,units,cap:cap||30,routes:[],st:0,rr:0}; }
+const SOLO_CARDS = [
+  {name:'Дуэль',   make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.5,.5,0,5),N(.15,.2,0,5)]},
+  {name:'Развилка',make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.15,.2,0,5),N(.85,.8,0,5),N(.5,.5,0,8)]},
+  {name:'Тройка',  make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.85,.85,3,15),N(.5,.5,0,8),N(.5,.15,0,5),N(.15,.4,0,5)]},
+  {name:'Крепость',make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.85,.85,3,15),N(.5,.5,0,30,50),N(.5,.85,0,8),N(.15,.5,0,5)]},
+  {name:'Коридор', make:()=>[N(.1,.8,1,15),N(.9,.2,2,15),N(.3,.6,0,5),N(.5,.4,0,8),N(.7,.6,0,5),N(.3,.2,0,5),N(.7,.4,0,5)]},
+];
+const DUEL_CARDS = [
+  {name:'Дуэль',   make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.5,.5,0,5),N(.15,.2,0,5),N(.85,.8,0,5)]},
+  {name:'Развилка',make:()=>[N(.15,.85,1,15),N(.85,.15,2,15),N(.2,.4,0,5),N(.8,.6,0,5),N(.5,.5,0,8)]},
+  {name:'Коридор', make:()=>[N(.1,.85,1,15),N(.9,.15,2,15),N(.3,.65,0,5),N(.5,.5,0,8),N(.7,.35,0,5),N(.3,.35,0,5),N(.7,.65,0,5)]},
+];
+function pX(n){ return 30 + n.fx*(W-60); }
+function pY(n){ return 30 + n.fy*(H-60); }
+
+/* ============ СОСТОЯНИЕ ИГРЫ ============ */
+let G = null;   // {nodes, armies, pid, mode, level, over}
+let level = 1;
+function initGame(nodes, pid, mode){
+  G = { nodes, armies:[], pid, mode, over:false };
+  G.botInt = Math.max(1.2, 3 - 0.25*level); G.botT = 0;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('roomModal').style.display = 'none';
+  document.getElementById('banner').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+}
+function routeLimit(n){ return n.units >= 20 ? 3 : n.units >= 10 ? 2 : 1; }
+function setRoute(node, ti){
+  const i = node.routes.indexOf(ti);
+  if (i >= 0) return false;              // такой маршрут уже есть
+  if (node.routes.length >= routeLimit(node)) node.routes.shift(); // заменяем старейший
+  node.routes.push(ti);
+  node.rr = 0;
+  return true;
+}
+function sendArmy(from, ti){
+  const a = G.nodes[from], b = G.nodes[ti];
+  a.units -= 1;
+  const d = Math.hypot(pX(b)-pX(a), pY(b)-pY(a)) || 1;
+  G.armies.push({ fx:a.fx, fy:a.fy, ti, prog:0, speed:160/d, owner:a.owner, count:1 });
+}
+function spawnTick(dt){
+  for (const n of G.nodes){
+    if (!n.owner || !n.routes.length) { n.st = 0; continue; }
+    n.st += dt;
+    if (n.st >= 0.8){
+      n.st = 0;
+      if (n.units >= 2){
+        const ti = n.routes[n.rr % n.routes.length];
+        n.rr++;
+        sendArmy(G.nodes.indexOf(n), ti);
+      }
+    }
+  }
+}
+function armyTick(dt){
+  for (let i = G.armies.length-1; i >= 0; i--){
+    const a = G.armies[i];
+    a.prog += a.speed*dt;
+    if (a.prog >= 1){
+      G.armies.splice(i,1);
+      const t = G.nodes[a.ti];
+      if (t.owner === a.owner) t.units = Math.min(t.cap, t.units + a.count);
+      else if (t.units >= a.count) t.units -= a.count;
+      else { t.owner = a.owner; t.units = a.count - t.units; t.routes = []; t.st = 0; t.rr = 0; }
+    }
+  }
+}
+function botTick(dt){
+  if (G.mode !== 'solo') return;
+  G.botT += dt;
+  if (G.botT < G.botInt) return;
+  G.botT = 0;
+  for (const n of G.nodes){
+    if (n.owner < 2 || n.units < 8) continue;
+    const si = G.nodes.indexOf(n);
+    let best = -1, bd = 1e9;
+    G.nodes.forEach((m,i)=>{
+      if (m.owner === n.owner) return;
+      const d = Math.hypot(pX(m)-pX(n), pY(m)-pY(n));
+      if (d < bd){ bd = d; best = i; }
+    });
+    if (best >= 0 && n.routes[0] !== best) { n.routes = [best]; n.rr = 0; }
+  }
+}
+function checkWin(){
+  if (G.over) return;
+  const mine = G.nodes.filter(n=>n.owner===G.pid).length;
+  const owned = G.nodes.filter(n=>n.owner>0).length;
+  const total = G.nodes.length;
+  if (mine === 0){ gameOver(false); return; }
+  if (owned === total && mine === total) gameOver(true);
+}
+function gameOver(win){
+  G.over = true;
+  if (G.mode === 'net'){
+    if (isHost) conn.send({ t:'over', win: G.pid===1 ? win : !win });
+    showOverBanner(win);
+  } else {
+    if (win){ level++; } else { attempts = Math.max(0, attempts-0); }
+    showOverBanner(win);
+  }
+}
+function showOverBanner(win){
+  const solo = G.mode === 'solo';
+  const b1 = document.getElementById('bannerBtn');
+  const b2 = document.getElementById('bannerBtn2');
+  if (solo){
+    b1.textContent = win ? 'Следующий уровень' : 'Ещё раз';
+    b1.onclick = ()=> showAd(()=> startSolo());
+    b2.style.display = 'block';
+    b2.textContent = 'В меню';
+    b2.onclick = goMenu;
+  } else if (isHost){
+    b1.textContent = 'Играть снова';
+    b1.onclick = ()=> startDuelGame();
+    b2.style.display = 'block';
+    b2.textContent = 'В меню';
+    b2.onclick = goMenu;
+  } else {
+    b1.textContent = 'В меню';
+    b1.onclick = goMenu;
+    b2.style.display = 'none';
+  }
+  document.getElementById('bannerText').textContent = win ? 'Победа! 🏆' : 'Поражение';
+  document.getElementById('banner').style.display = 'flex';
+}
+function goMenu(){
+  try { if (peer) peer.destroy(); } catch(e){}
+  peer = null; conn = null; isHost = false; G = null;
+  document.getElementById('banner').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('roomModal').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  refreshMenu();
+}
+
+/* ============ ОДИНОЧНЫЙ РЕЖИМ ============ */
+function startSolo(){
+  updAttempts();
+  if (attempts <= 0){
+    showInfoBanner('Попытки закончились', '🎬 Смотреть рекламу', ()=> freeAttempt(), true);
+    return;
+  }
+  attempts--; saveAtt(); refreshMenu();
+  const card = SOLO_CARDS[(level-1) % SOLO_CARDS.length];
+  initGame(card.make(), 1, 'solo');
+}
+
+/* ============ СЕТЬ: PeerJS ============ */
+const PEER_CFG = { config:{ iceServers:[
+  { urls:'stun:stun.l.google.com:19302' },
+  { urls:'turn:openrelay.metered.ca:80',       username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turn:openrelay.metered.ca:443',      username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject' },
+]}};
+let peer = null, conn = null, isHost = false;
+let roomCode = null, roomTimerInt = null, guestRetries = 0;
+
+function genCode(){ return String(Math.floor(1000 + Math.random()*9000)); }
+
+function showRoomModal(title, withCode){
+  document.getElementById('rmTitle').textContent = title;
+  document.getElementById('rmCodeRow').style.display = withCode ? 'flex' : 'none';
+  document.getElementById('rmStatus').textContent = 'Ожидание второго игрока…';
+  document.getElementById('rmErr').textContent = '';
+  document.getElementById('rmSpin').style.display = 'block';
+  document.getElementById('rmCancel').style.display = 'block';
+  document.getElementById('rmRetry').style.display = 'none';
+  document.getElementById('rmMenu').style.display = 'none';
+  document.getElementById('roomModal').style.display = 'flex';
+  startRoomTimer();
+}
+function startRoomTimer(){
+  clearInterval(roomTimerInt);
+  let t = 30;
+  const el = document.getElementById('rmTimer');
+  el.textContent = 'Осталось: 0:30';
+  roomTimerInt = setInterval(()=>{
+    t--;
+    el.textContent = `Осталось: 0:${String(t).padStart(2,'0')}`;
+    if (t <= 0){
+      clearInterval(roomTimerInt);
+      el.textContent = '';
+      roomTimeout();
+    }
+  }, 1000);
+}
+function stopRoomTimer(){ clearInterval(roomTimerInt); }
+function roomTimeout(){
+  document.getElementById('rmSpin').style.display = 'none';
+  document.getElementById('rmStatus').textContent = isHost
+    ? 'За 30 секунд никто не подключился'
+    : 'Не удалось подключиться за 30 секунд. Проверь код и интернет';
+  document.getElementById('rmCancel').style.display = 'none';
+  document.getElementById('rmRetry').style.display = 'block';
+  document.getElementById('rmMenu').style.display = 'block';
+}
+function roomError(msg){
+  stopRoomTimer();
+  document.getElementById('rmSpin').style.display = 'none';
+  document.getElementById('rmErr').textContent = msg;
+  document.getElementById('rmCancel').style.display = 'none';
+  document.getElementById('rmRetry').style.display = 'block';
+  document.getElementById('rmMenu').style.display = 'block';
+}
+function copyCode(){
+  const c = roomCode || document.getElementById('codeInput').value;
+  const done = ()=>{
+    const btn = document.getElementById('rmCopy');
+    btn.textContent = '✓ Скопировано';
+    setTimeout(()=> btn.textContent = '📋 Копировать', 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(c).then(done).catch(()=>fallbackCopy(c, done));
+  else fallbackCopy(c, done);
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta);
+  ta.select(); try { document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(ta); done();
+}
+function hostRoom(){
+  roomCode = genCode();
+  isHost = true;
+  showRoomModal('Комната · дуэль', true);
+  document.getElementById('rmCode').textContent = roomCode;
+  peer = new Peer('twm-'+roomCode, PEER_CFG);
+  peer.on('open', ()=>{ /* код актуален, ждём гостя */ });
+  peer.on('connection', c => {
+    conn = c;
+    c.on('open', ()=>{
+      stopRoomTimer();
+      conn.send({ t:'start', nodes: packNodes(DUEL_CARDS[Math.floor(Math.random()*DUEL_CARDS.length)].make()), pid:2 });
+      startDuelGame();
+    });
+    c.on('data', d => { if (d.t === 'a') applyGuestAction(d); });
+    c.on('close', ()=>{ if (G && G.mode==='net') netLost(); });
+    c.on('error', ()=>{});
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id'){ // код занят — пробуем другой
+      try { peer.destroy(); } catch(x){}
+      hostRoom();
+    } else if (e.type !== 'peer-unavailable') {
+      roomError('Ошибка сети: ' + e.type);
+    }
+  });
+}
+function joinRoom(){
+  const code = document.getElementById('codeInput').value.trim();
+  if (!/^\d{4}$/.test(code)) return showInfoBanner('Введите 4-значный код', 'ОК', ()=>{}, true);
+  isHost = false;
+  showRoomModal('Подключение к '+code, false);
+  document.getElementById('rmStatus').textContent = 'Подключение к комнате '+code+'…';
+  roomCode = code;
+  guestRetries = 0;
+  peer = new Peer(PEER_CFG);
+  peer.on('open', ()=> guestConnect());
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable'){
+      if (guestRetries++ < 3) setTimeout(guestConnect, 800);
+      else roomError('Комната '+code+' не найдена');
+    } else if (e.type !== 'peer-unavailable') roomError('Ошибка сети: ' + e.type);
+  });
+}
+function guestConnect(){
+  if (!peer || peer.disconnected) return;
+  conn = peer.connect('twm-'+roomCode, { reliable:true });
+  conn.on('open', ()=> conn.send({ t:'hi' }));
+  conn.on('data', d => {
+    if (d.t === 'start'){
+      stopRoomTimer();
+      initGame(unpackNodes(d.nodes), d.pid, 'net');
+    }
+    if (d.t === 's') applyState(d);
+    if (d.t === 'over') { G.over = true; showOverBanner(d.win); }
+  });
+  conn.on('close', ()=>{ if (G && G.mode==='net') netLost(); });
+  conn.on('error', ()=>{});
+}
+function netLost(){
+  stopRoomTimer();
+  showInfoBanner('Соединение потеряно', 'В меню', goMenu, true);
+}
+function packNodes(nodes){
+  return nodes.map(n=>({ f:n.fx, g:n.fy, o:n.owner, u:Math.round(n.units), c:n.cap, r:n.routes }));
+}
+function unpackNodes(arr){
+  return arr.map(n=>({ fx:n.f, fy:n.g, owner:n.o, units:n.u, cap:n.c, routes:n.r||[], st:0, rr:0 }));
+}
+function startDuelGame(){
+  initGame(DUEL_CARDS[Math.floor(Math.random()*DUEL_CARDS.length)].make(), 1, 'net');
+  if (conn) conn.send({ t:'start', nodes: packNodes(G.nodes), pid:2 });
+}
+function applyGuestAction(d){
+  if (!G || G.mode !== 'net' || G.over) return;
+  const n = G.nodes[d.from];
+  if (!n || n.owner !== 2) return; // чужую башню трогать нельзя
+  if (d.trim){ n.routes.shift(); return; }
+  if (d.to === undefined || d.to === d.from) return;
+  if (!G.nodes[d.to]) return;
+  setRoute(n, d.to);
+}
+function applyState(d){
+  if (!G) return;
+  d.n.forEach((s,i)=>{
+    const n = G.nodes[i];
+    n.owner = s.o; n.units = s.u; n.cap = s.c; n.routes = s.r || [];
+  });
+  G.armies = d.a.map(a=>({ fx:a.x, fy:a.y, ti:0, prog:1, speed:0, owner:a.o, count:a.k, _ghost:true }));
+}
+setInterval(()=>{
+  if (isHost && conn && conn.open && G && G.mode === 'net'){
+    conn.send({ t:'s',
+      n: G.nodes.map(n=>({ o:n.owner, u:+n.units.toFixed(1), c:n.cap, r:n.routes })),
+      a: G.armies.map(a=>({ x:+a.fx.toFixed(3), y:+a.fy.toFixed(3), o:a.owner, k:a.count }))
+    });
+  }
+}, 60);
+
+/* ============ УПРАВЛЕНИЕ ============ */
+let drag = null;
+function nodeAt(x, y){
+  return G.nodes.findIndex(n => Math.hypot(pX(n)-x, pY(n)-y) < 34);
+}
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.over) return;
+  const i = nodeAt(e.clientX, e.clientY);
+  if (i >= 0 && G.nodes[i].owner === G.pid) drag = { from:i, x:e.clientX, y:e.clientY };
+});
+cv.addEventListener('pointermove', e => { if (drag){ drag.x = e.clientX; drag.y = e.clientY; } });
+cv.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const to = nodeAt(e.clientX, e.clientY);
+  const from = drag.from, n = G.nodes[from];
+  if (to === from){
+    n.routes.shift(); // обрезка: убираем старейший маршрут
+    if (isHost === false && G.mode === 'net' && conn && conn.open) conn.send({ t:'a', from, trim:true });
+  } else if (to >= 0 && n.units >= 2){
+    const ok = setRoute(n, to);
+    if (ok && !isHost && G.mode === 'net' && conn && conn.open) conn.send({ t:'a', from, to });
+  }
+  drag = null;
+});
+
+/* ============ ОТРИСОВКА ============ */
+let animT = 0;
+function draw(){
+  ctx.fillStyle = '#0e1220';
+  ctx.fillRect(0,0,W,H);
+  if (!G) return;
+  animT += 0.05;
+  // маршруты
+  for (const n of G.nodes){
+    if (!n.owner || !n.routes.length) continue;
+    ctx.strokeStyle = COLORS[n.owner] + '99';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8,8]);
+    ctx.lineDashOffset = -animT*30;
+    for (const ti of n.routes){
+      const t = G.nodes[ti];
+      ctx.beginPath();
+      ctx.moveTo(pX(n), pY(n));
+      ctx.lineTo(pX(t), pY(t));
+      ctx.stroke();
+      // стрелка у цели
+      const dx = pX(t)-pX(n), dy = pY(t)-pY(n);
+      const len = Math.hypot(dx,dy) || 1;
+      const ex = pX(t) - dx/len*26, ey = pY(t) - dy/len*26;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(pX(t) - dx/len*14, pY(t) - dy/len*14);
+      ctx.lineTo(ex - dy/len*5, ey + dx/len*5);
+      ctx.lineTo(ex + dy/len*5, ey - dx/len*5);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[n.owner] + '99';
+      ctx.fill();
+      ctx.setLineDash([8,8]);
+    }
+    ctx.setLineDash([]);
+  }
+  // стрелка драга
+  if (drag){
+    ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 3;
+    ctx.setLineDash([8,8]);
+    ctx.beginPath();
+    ctx.moveTo(pX(G.nodes[drag.from]), pY(G.nodes[drag.from]));
+    ctx.lineTo(drag.x, drag.y);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // башни
+  for (const n of G.nodes){
+    const x = pX(n), y = pY(n);
+    const r = 18 + Math.min(n.units,50)*0.12;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+    ctx.fillStyle = COLORS[n.owner]; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#00000066'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(n.units), x, y);
+    // индикаторы маршрутов — только у своих башен
+    if (n.owner === G.pid){
+      const lim = routeLimit(n);
+      for (let i = 0; i < lim; i++){
+        const dx = (i - (lim-1)/2)*12;
+        ctx.beginPath();
+        ctx.arc(x+dx, y+r+8, 3.5, 0, 7);
+        if (i < n.routes.length){ ctx.fillStyle = '#fff'; ctx.fill(); }
+        else { ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+    }
+  }
+  // воины
+  for (const a of G.armies){
+    const x = 30 + a.fx*(W-60), y = 30 + a.fy*(H-60);
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, 7);
+    ctx.fillStyle = COLORS[a.owner]; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(a.count, x, y);
+  }
+  // HUD
+  const mine = G.nodes.filter(n=>n.owner===G.pid).length;
+  document.getElementById('hudYou').textContent =
+    G.mode === 'net'
+      ? `Вы — ${G.pid===1?'синие 🔵':'красные 🔴'} · ${mine} башен`
+      : `Вы: ${mine} башен`;
+  document.getElementById('hudInfo').textContent =
+    G.mode === 'net' ? 'Дуэль · код ' + roomCode : 'Уровень ' + level;
+}
+
+/* ============ ЦИКЛ ============ */
+let last = 0;
+function loop(t){
+  const dt = Math.min((t-last)/1000, 0.05); last = t;
+  if (G && !G.over){
+    if (G.mode === 'solo' || isHost){
+      spawnTick(dt); armyTick(dt); botTick(dt); checkWin();
+    }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ============ БАННЕРЫ И СТАРТ ============ */
+function showInfoBanner(text, btn, action, hideBtn2){
+  document.getElementById('bannerText').textContent = text;
+  const b1 = document.getElementById('bannerBtn');
+  b1.textContent = btn; b1.onclick = ()=>{ document.getElementById('banner').style.display='none'; action(); };
+  document.getElementById('bannerBtn2').style.display = hideBtn2 ? 'none' : 'block';
+  document.getElementById('banner').style.display = 'flex';
+}
+document.getElementById('codeInput').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,4);
+});
+refreshMenu();
+</script>
+</body>
+</html>
