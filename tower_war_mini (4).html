@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tower War Mini</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://tgbots-us.adsgrame.com/static/js/adsgram.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#0e1220; color:#fff;
+    font-family:-apple-system,'Segoe UI',Roboto,sans-serif; touch-action:none; user-select:none; }
+  #menu { position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; }
+  #menu h1 { font-size:28px; margin-bottom:4px; }
+  .btn { width:100%; max-width:300px; padding:14px; border:none; border-radius:14px;
+    font-size:17px; font-weight:600; cursor:pointer; background:#2e5bff; color:#fff; }
+  .btn.sec { background:#232a42; }
+  .btn:active { transform:scale(.97); }
+  #attBox { font-size:20px; font-weight:700; }
+  #attTimer { font-size:14px; color:#8a93a6; min-height:18px; }
+  .note { font-size:12px; color:#8a93a6; max-width:300px; line-height:1.5; }
+  #hud { position:absolute; top:0; left:0; right:0; display:none; justify-content:space-between;
+    padding:10px 14px; font-size:14px; font-weight:600; pointer-events:none;
+    text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  #banner { position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; background:rgba(10,14,28,.92); z-index:5; }
+  #banner h2 { font-size:26px; }
+  #hint { position:absolute; bottom:70px; left:16px; right:16px; padding:12px 16px;
+    background:rgba(20,26,48,.9); border-radius:12px; font-size:13px; line-height:1.5;
+    display:none; z-index:4; transition:opacity .6s; text-align:center; }
+  canvas { display:block; }
+  #codeInput { width:100%; max-width:300px; padding:13px; border-radius:14px;
+    border:2px solid #2e5bff; background:#1a2036; color:#fff; font-size:19px;
+    text-align:center; letter-spacing:6px; text-transform:uppercase; outline:none; }
+  #waitModal { position:absolute; inset:0; display:none; align-items:center;
+    justify-content:center; background:rgba(10,14,28,.85); z-index:6; }
+  #waitCard { background:#1a2036; border:1px solid #2e5bff; border-radius:18px;
+    padding:22px 20px; width:min(320px,88vw); text-align:center;
+    display:flex; flex-direction:column; gap:12px; align-items:center; }
+  #waitCard h3 { font-size:18px; }
+  #codeBox { display:flex; align-items:center; gap:10px; }
+  #roomCodeBig { font-size:30px; font-weight:800; letter-spacing:8px;
+    background:#0e1220; padding:10px 8px 10px 16px; border-radius:12px;
+    border:1px solid #2e5bff; }
+  #copyBtn { padding:10px 12px; border:none; border-radius:12px; background:#2e5bff;
+    color:#fff; font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  #copyBtn:active { transform:scale(.95); }
+  #waitSpin { width:22px; height:22px; border:3px solid #2e5bff44;
+    border-top-color:#2e5bff; border-radius:50%; animation:twspin 1s linear infinite; }
+  @keyframes twspin { to { transform:rotate(360deg); } }
+  #waitStatus { font-size:14px; color:#8a93a6; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>⚔️ Tower War Mini</h1>
+  <div id="attBox">Попытки: 10/10</div>
+  <div id="attTimer"></div>
+  <button class="btn" id="playBtn" onclick="tryStart()">Играть · уровень 1</button>
+  <button class="btn sec" onclick="hostRoomStart()">С другом · создать комнату</button>
+  <input id="codeInput" maxlength="4" placeholder="КОД" autocomplete="off" autocapitalize="characters">
+  <button class="btn sec" onclick="joinRoom()">Присоединиться по коду</button>
+  <div class="note">Каждая одиночная игра тратит попытку. Плюс одна попытка каждые 10 минут, максимум 10.
+  Когда попытки кончились — реклама даёт новую. Игра с другом — без траты попыток.</div>
+</div>
+
+<div id="hud">
+  <span id="hudInfo"></span>
+  <span id="hudYou">Вы: 0</span>
+</div>
+
+<div id="hint">Потяни от своей башни к цели — маршрут сохранится, и воины побегут по нему сами.
+Повторное потягивание от башни к новой цели заменяет маршрут, отпускание на самой башне — обрезает его.
+10 юнитов в башне открывают второй маршрут, 20 — третий.</div>
+
+<div id="banner">
+  <h2 id="bannerText"></h2>
+  <button class="btn" id="bannerBtn"></button>
+  <button class="btn sec" onclick="goMenu()">В меню</button>
+</div>
+
+<div id="waitModal">
+  <div id="waitCard">
+    <h3>Комната создана</h3>
+    <div id="codeBox">
+      <div id="roomCodeBig">—</div>
+      <button id="copyBtn" onclick="copyCode()">📋 Копировать</button>
+    </div>
+    <div id="waitSpin"></div>
+    <div id="waitStatus">Ожидание второго игрока…</div>
+    <button class="btn sec" onclick="cancelWait()">Отмена</button>
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<script>
+'use strict';
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+try { if (tg) tg.expand(); } catch(e){}
+
+/* ================= ADSGRAM ================= */
+const ADS_BLOCK_ID = 'ВАШ_BLOCK_ID'; // впиши blockId из кабинета AdsGram
+function showAd(done){
+  try {
+    if (window.Adsgram && ADS_BLOCK_ID !== 'ВАШ_BLOCK_ID'){
+      const ad = window.Adsgram.init({ blockId: ADS_BLOCK_ID });
+      ad.show().then(done).catch(done);
+    } else done();
+  } catch(e){ done(); }
+}
+
+/* ================= ПОПЫТКИ ================= */
+const MAX_ATT = 10, REGEN_MS = 10*60*1000;
+function loadAtt(){
+  try {
+    const d = JSON.parse(localStorage.getItem('tw_attempts') || 'null');
+    if (!d) return { c: MAX_ATT, t: Date.now() };
+    let { c, t } = d;
+    if (c < MAX_ATT){
+      const regen = Math.floor((Date.now() - t) / REGEN_MS);
+      if (regen > 0){
+        c = Math.min(MAX_ATT, c + regen);
+        t = (c >= MAX_ATT) ? Date.now() : t + regen * REGEN_MS;
+      }
+    } else t = Date.now();
+    return { c, t };
+  } catch(e){ return { c: MAX_ATT, t: Date.now() }; }
+}
+let att = loadAtt();
+function saveAtt(){ try { localStorage.setItem('tw_attempts', JSON.stringify(att)); } catch(e){} }
+function spendAttempt(){
+  if (att.c <= 0) return false;
+  att.c--;
+  if (att.c === MAX_ATT - 1) att.t = Date.now();
+  saveAtt();
+  return true;
+}
+function attTimeLeft(){
+  if (att.c >= MAX_ATT) return '';
+  const ms = Math.max(0, att.t + REGEN_MS - Date.now());
+  const m = Math.floor(ms/60000), s = Math.floor(ms%60000/1000);
+  return 'Следующая попытка через ' + m + ':' + (s<10?'0':'') + s;
+}
+function refreshAtt(){
+  att = loadAtt(); saveAtt();
+  document.getElementById('attBox').textContent = 'Попытки: ' + att.c + '/' + MAX_ATT;
+  document.getElementById('attTimer').textContent = attTimeLeft();
+  document.getElementById('playBtn').textContent = 'Играть · уровень ' + level;
+}
+setInterval(() => {
+  if (document.getElementById('menu').style.display !== 'none') refreshAtt();
+}, 1000);
+
+/* ================= КАРТЫ ================= */
+// [fx, fy, owner, units, cap] — координаты в долях экрана
+const MAPS = [
+  { name:'Дуэль', players:2, pts:[
+    [.15,.85,1,15,30],[.85,.15,2,15,30],
+    [.5,.5,0,5,20],[.3,.35,0,5,20],[.7,.65,0,5,20] ]},
+  { name:'Развилка', players:2, pts:[
+    [.15,.5,1,15,30],[.85,.5,2,15,30],
+    [.5,.5,0,5,20],[.5,.2,0,5,20],[.5,.8,0,5,20] ]},
+  { name:'Тройка', players:3, pts:[
+    [.15,.85,1,15,30],[.85,.85,2,15,30],[.5,.12,3,15,30],
+    [.5,.55,0,5,20],[.28,.5,0,5,20],[.72,.5,0,5,20] ]},
+  { name:'Крепость', players:3, pts:[
+    [.15,.85,1,15,30],[.85,.85,2,15,30],[.85,.15,3,15,30],
+    [.5,.45,0,30,30],[.5,.12,0,5,20],[.2,.3,0,5,20] ]},
+  { name:'Коридор', players:2, pts:[
+    [.1,.5,1,15,30],[.9,.5,2,15,30],
+    [.3,.5,0,5,20],[.5,.5,0,5,20],[.7,.5,0,5,20] ]},
+];
+
+/* ================= ИГРА ================= */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const COLORS = ['#8a93a6','#3ea6ff','#ff5c5c','#ffc93c','#7ee787'];
+const FLOW_EVERY = 0.8;      // сек между отправками по каждому маршруту
+const ARMY_SPEED = 110;      // px/сек
+let G = null, level = 1, drag = null, hintShown = false;
+
+try { level = parseInt(localStorage.getItem('tw_level') || '1', 10) || 1; } catch(e){}
+
+function placeFromMap(map, pid, withBots){
+  const W = innerWidth, H = innerHeight - 70;
+  G = {
+    mapName: map.name, mapPlayers: map.players,
+    pid: pid, bot: withBots,
+    nodes: map.pts.map(p => ({
+      fx:p[0], fy:p[1],
+      x: W*p[0], y: 60 + H*p[1],
+      owner:p[2], units:p[3], cap:p[4], lvl:1,
+      routes:[], flowT: Math.random()*FLOW_EVERY
+    })),
+    armies: [], time: 0, over: false,
+    botT: 1.5,
+    botInterval: Math.max(1.1, 3.0 - 0.25*level)
+  };
+}
+function placeNodes(){ placeFromMap(MAPS[(level - 1) % MAPS.length], 1, true); }
+
+function relayout(){
+  if (!G) return;
+  const W = innerWidth, H = innerHeight - 70;
+  for (const n of G.nodes){ n.x = W*n.fx; n.y = 60 + H*n.fy; }
+  for (const a of G.armies){
+    a.sx = G.nodes[a.from].x; a.sy = G.nodes[a.from].y;
+    a.tx = G.nodes[a.to].x;   a.ty = G.nodes[a.to].y;
+    a.prog = 0; a.x = a.sx; a.y = a.sy;
+  }
+}
+
+function maxRoutes(n){ return n.units >= 20 ? 3 : n.units >= 10 ? 2 : 1; }
+
+function setRoute(from, to){
+  if (from === to) return;
+  const n = G.nodes[from];
+  if (n.routes.includes(to)) return;
+  if (n.routes.length < maxRoutes(n)) n.routes.push(to);
+  else n.routes[0] = to; // слотов нет — заменяем самый старый маршрут
+}
+function cutRoute(from){
+  const n = G.nodes[from];
+  if (n.routes.length) n.routes.shift();
+}
+
+function spawnArmy(from, to, count){
+  const a = G.nodes[from], b = G.nodes[to];
+  const d = Math.hypot(b.x-a.x, b.y-a.y);
+  G.armies.push({
+    from, to,
+    x:a.x, y:a.y, sx:a.x, sy:a.y, tx:b.x, ty:b.y,
+    prog:0, speed: ARMY_SPEED / Math.max(d, 40),
+    owner: a.owner, count
+  });
+}
+
+function tick(dt){
+  G.time += dt;
+  for (let i=0; i<G.nodes.length; i++){
+    const n = G.nodes[i];
+    if (n.owner && n.units < n.cap) n.units += dt * (0.9 + 0.5*n.lvl);
+    if (n.owner === 0 && n.units < 10) n.units += dt * 0.15;
+    if (n.owner && n.routes.length){
+      n.flowT -= dt;
+      if (n.flowT <= 0){
+        n.flowT += FLOW_EVERY;
+        for (const to of n.routes)
+          if (n.units >= 1){ n.units -= 1; spawnArmy(i, to, 1); }
+      }
+    }
+  }
+  for (let i=G.armies.length-1; i>=0; i--){
+    const a = G.armies[i];
+    a.prog += a.speed * dt;
+    a.x = a.sx + (a.tx-a.sx)*a.prog;
+    a.y = a.sy + (a.ty-a.sy)*a.prog;
+    if (a.prog >= 1){
+      G.armies.splice(i,1);
+      const t = G.nodes[a.to];
+      if (t.owner === a.owner){
+        if (t.units < t.cap) t.units = Math.min(t.cap, t.units + a.count);
+      } else {
+        if (t.units >= a.count) t.units -= a.count;
+        else {
+          t.owner = a.owner;
+          t.units = a.count - t.units;
+          t.routes = [];
+        }
+      }
+    }
+  }
+  // боты
+  if (G.bot){
+    G.botT -= dt;
+    if (G.botT <= 0){
+      G.botT = G.botInterval;
+      for (let p=2; p<=G.mapPlayers; p++){
+        const mine = [];
+        for (let k=0; k<G.nodes.length; k++) if (G.nodes[k].owner===p) mine.push(k);
+        if (!mine.length) continue;
+        let s = mine[0];
+        for (const k of mine) if (G.nodes[k].units > G.nodes[s].units) s = k;
+        if (G.nodes[s].units < 5) continue;
+        let tgt = -1, best = 1e9;
+        for (let j2=0; j2<G.nodes.length; j2++){
+          if (G.nodes[j2].owner === p) continue;
+          const d = Math.hypot(G.nodes[j2].x-G.nodes[s].x, G.nodes[j2].y-G.nodes[s].y);
+          if (d < best){ best = d; tgt = j2; }
+        }
+        if (tgt >= 0) setRoute(s, tgt);
+      }
+    }
+  }
+  checkWin();
+}
+
+function checkWin(){
+  if (G.over) return;
+  const owners = [...new Set(G.nodes.filter(n=>n.owner).map(n=>n.owner))];
+  if (owners.length <= 1){
+    G.over = true;
+    const win = owners[0] === G.pid;
+    if (win && !netMode){ level++; try { localStorage.setItem('tw_level', level); } catch(e){} }
+    if (netMode){
+      showBanner(
+        win ? 'Победа! 🏆' : 'Поражение',
+        isHost ? 'Играть снова' : 'Ждём хоста…',
+        isHost ? netNextRound : function(){}
+      );
+    } else {
+      showBanner(
+        win ? 'Победа! 🏆' : 'Поражение',
+        win ? 'Дальше · уровень ' + level : 'Ещё раз',
+        tryStart
+      );
+    }
+  }
+}
+
+/* ================= УПРАВЛЕНИЕ ================= */
+function nodeAt(x, y){
+  for (let i=0; i<G.nodes.length; i++)
+    if (Math.hypot(G.nodes[i].x-x, G.nodes[i].y-y) < 34) return i;
+  return -1;
+}
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.over) return;
+  hideHint();
+  const i = nodeAt(e.clientX, e.clientY);
+  if (i >= 0 && G.nodes[i].owner === G.pid) drag = { from:i, x:e.clientX, y:e.clientY };
+});
+cv.addEventListener('pointermove', e => {
+  if (drag){ drag.x = e.clientX; drag.y = e.clientY; }
+});
+cv.addEventListener('pointerup', e => {
+  if (!drag) return;
+  if (G && !G.over){
+    const j = nodeAt(e.clientX, e.clientY);
+    if (j >= 0 && j !== drag.from) routeAction('set', drag.from, j);
+    else if (j === drag.from) routeAction('cut', drag.from);
+  }
+  drag = null;
+});
+cv.addEventListener('pointercancel', () => { drag = null; });
+
+/* ================= ОТРИСОВКА ================= */
+function drawRoute(n, toIdx, color){
+  const t = G.nodes[toIdx];
+  const dx = t.x-n.x, dy = t.y-n.y, len = Math.hypot(dx,dy);
+  if (len < 1) return;
+  const ux = dx/len, uy = dy/len;
+  ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.setLineDash([10,8]); ctx.lineDashOffset = -G.time*50;
+  ctx.beginPath();
+  ctx.moveTo(n.x + ux*20, n.y + uy*20);
+  ctx.lineTo(t.x - ux*24, t.y - uy*24);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // стрелка направления
+  const ax = t.x - ux*26, ay = t.y - uy*26;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(t.x - ux*16, t.y - uy*16);
+  ctx.lineTo(ax - uy*6, ay + ux*6);
+  ctx.lineTo(ax + uy*6, ay - ux*6);
+  ctx.closePath(); ctx.fill();
+}
+
+function draw(){
+  ctx.fillStyle = '#0e1220';
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+  if (!G) return;
+
+  // маршруты (под башнями)
+  for (const n of G.nodes)
+    if (n.owner) for (const to of n.routes) drawRoute(n, to, COLORS[n.owner]);
+
+  // перетаскивание
+  if (drag){
+    const s = G.nodes[drag.from];
+    ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 3;
+    ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(drag.x, drag.y); ctx.stroke();
+    ctx.setLineDash([]);
+    const j = nodeAt(drag.x, drag.y);
+    if (j >= 0 && j !== drag.from){
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(G.nodes[j].x, G.nodes[j].y, 30, 0, 7); ctx.stroke();
+    }
+  }
+
+  // башни
+  for (let i=0; i<G.nodes.length; i++){
+    const n = G.nodes[i];
+    const r = 18 + Math.min(n.units, 50)*0.14;
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7);
+    ctx.fillStyle = COLORS[n.owner]; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#00000055'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(n.units), n.x, n.y);
+    // слоты маршрутов у своих башен
+    if (n.owner === G.pid && !G.over){
+      const max = maxRoutes(n);
+      for (let k=0; k<3; k++){
+        const dx = n.x - 12 + k*12, dy = n.y + r + 11;
+        ctx.beginPath(); ctx.arc(dx, dy, 3.5, 0, 7);
+        if (k < n.routes.length){ ctx.fillStyle = COLORS[1]; ctx.fill(); }
+        else if (k < max){ ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+    }
+  }
+
+  // воины
+  for (const a of G.armies){
+    ctx.beginPath(); ctx.arc(a.x, a.y, 6, 0, 7);
+    ctx.fillStyle = COLORS[a.owner]; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#00000066'; ctx.stroke();
+  }
+
+  document.getElementById('hudYou').textContent =
+    'Вы: ' + G.nodes.filter(n=>n.owner===G.pid).length + ' башен';
+  document.getElementById('hudInfo').textContent =
+    netMode ? 'Комната ' + roomCode + ' · ' + G.mapName
+            : 'Уровень ' + level + ' · ' + G.mapName;
+}
+
+/* ================= ЦИКЛ ================= */
+let last = 0;
+function loop(t){
+  const dt = Math.min((t - last)/1000, 0.05); last = t;
+  if (G && !G.over) tick(dt);
+  if (netMode && isHost && conn && conn.open){
+    syncT -= dt;
+    if (syncT <= 0){
+      syncT = 0.07;
+      try { conn.send({ t:'state', s: packState() }); } catch(e){}
+    }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth*dpr; cv.height = innerHeight*dpr;
+  cv.style.width = innerWidth+'px'; cv.style.height = innerHeight+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  relayout();
+}
+resize(); addEventListener('resize', resize);
+requestAnimationFrame(loop);
+
+/* ================= МЕНЮ И БАННЕР ================= */
+function showHint(){
+  if (hintShown) return;
+  const h = document.getElementById('hint');
+  h.style.display = 'block'; h.style.opacity = '1';
+  setTimeout(hideHint, 8000);
+}
+function hideHint(){
+  const h = document.getElementById('hint');
+  h.style.opacity = '0';
+  setTimeout(() => { h.style.display = 'none'; }, 700);
+  hintShown = true;
+}
+function showBanner(text, btn, action){
+  document.getElementById('bannerText').textContent = text;
+  const b = document.getElementById('bannerBtn');
+  b.textContent = btn;
+  b.onclick = () => {
+    document.getElementById('banner').style.display = 'none';
+    action();
+  };
+  document.getElementById('banner').style.display = 'flex';
+}
+function goMenu(){
+  closeWait(); destroyNet();
+  G = null; drag = null;
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('banner').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  refreshAtt();
+}
+function showGameUI(){
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('banner').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  showHint();
+}
+function newGame(){
+  placeNodes();
+  showGameUI();
+}
+function tryStart(){
+  if (spendAttempt()){ newGame(); return; }
+  showBanner('Попытки кончились', '🎬 Смотреть рекламу (+1)', () =>
+    showAd(() => {
+      att.c = Math.min(MAX_ATT, att.c + 1); att.t = Date.now(); saveAtt();
+      tryStart();
+    })
+  );
+}
+
+/* ================= ДРУЖЕСКИЙ РЕЖИМ (PeerJS) ================= */
+let peer = null, conn = null, netMode = false, isHost = false;
+let roomCode = '', syncT = 0, connLost = false, hostAttempts = 0;
+
+function newCode(){
+  const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  let c = '';
+  for (let i=0;i<4;i++) c += ABC[Math.floor(Math.random()*ABC.length)];
+  return c;
+}
+function copyCode(){
+  const done = ok => {
+    const s = document.getElementById('waitStatus');
+    if (!s) return;
+    s.textContent = ok ? 'Скопировано! Отправь код другу' : 'Не удалось скопировать';
+    setTimeout(() => { s.textContent = 'Ожидание второго игрока…'; }, 2500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(roomCode).then(() => done(true)).catch(() => fallbackCopy(roomCode, done));
+  else fallbackCopy(roomCode, done);
+}
+function fallbackCopy(text, done){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta); done(ok);
+  } catch(e){ done(false); }
+}
+function closeWait(){
+  const m = document.getElementById('waitModal');
+  if (m) m.style.display = 'none';
+}
+function destroyNet(){
+  if (conn){ try { conn.close(); } catch(e){} conn = null; }
+  if (peer){ try { peer.destroy(); } catch(e){} peer = null; }
+  netMode = false; isHost = false; connLost = false;
+}
+function cancelWait(){ closeWait(); destroyNet(); refreshAtt(); }
+
+function hostRoomStart(){
+  if (typeof Peer === 'undefined'){ alert('Библиотека PeerJS не загрузилась — проверьте интернет'); return; }
+  hostAttempts = 0;
+  hostRoom();
+}
+function hostRoom(){
+  destroyNet();
+  roomCode = newCode(); isHost = true; netMode = true;
+  document.getElementById('roomCodeBig').textContent = roomCode;
+  document.getElementById('waitStatus').textContent = 'Ожидание второго игрока…';
+  document.getElementById('waitModal').style.display = 'flex';
+  peer = new Peer('twmini-' + roomCode.toLowerCase());
+  peer.on('connection', c => {
+    if (conn){ try { c.close(); } catch(e){} return; }
+    conn = c;
+    conn.on('open', () => {
+      closeWait();
+      const duo = MAPS.filter(m => m.players === 2);
+      placeFromMap(duo[Math.floor(Math.random()*duo.length)], 1, false);
+      showGameUI();
+      sendStart();
+    });
+    conn.on('data', d => { if (d && d.t === 'act') applyAction(2, d); });
+    conn.on('close', () => netLost());
+    conn.on('error', () => netLost());
+  });
+  peer.on('error', e => {
+    if (isHost && e.type === 'unavailable-id' && hostAttempts < 5){
+      hostAttempts++;
+      hostRoom();
+      return;
+    }
+    closeWait(); destroyNet(); refreshAtt();
+    alert('Ошибка сети: ' + e.type);
+  });
+}
+function joinRoom(){
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  if (code.length !== 4){ alert('Введите 4-значный код'); return; }
+  if (typeof Peer === 'undefined'){ alert('Библиотека PeerJS не загрузилась — проверьте интернет'); return; }
+  destroyNet();
+  roomCode = code; netMode = true; isHost = false;
+  document.getElementById('roomCodeBig').textContent = code;
+  document.getElementById('waitStatus').textContent = 'Подключение к комнате…';
+  document.getElementById('waitModal').style.display = 'flex';
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect('twmini-' + code.toLowerCase(), { reliable: true });
+    conn.on('open', () => {
+      const s = document.getElementById('waitStatus');
+      if (s) s.textContent = 'Подключено, ждём начала…';
+    });
+    conn.on('data', d => {
+      if (!d) return;
+      if (d.t === 'start'){ startNetGame(d.state, 2); }
+      else if (d.t === 'state'){ applyState(d.s); }
+    });
+    conn.on('close', () => netLost());
+    conn.on('error', () => netLost());
+  });
+  peer.on('error', e => {
+    closeWait(); destroyNet(); refreshAtt();
+    alert(e.type === 'peer-unavailable' ? ('Комната ' + code + ' не найдена') : ('Ошибка сети: ' + e.type));
+  });
+}
+function netLost(){
+  if (!netMode || connLost) return;
+  connLost = true;
+  closeWait(); destroyNet(); refreshAtt();
+  if (G) G.over = true;
+  showBanner('Соединение потеряно', 'В меню', goMenu);
+}
+function routeAction(kind, from, to){
+  if (netMode && !isHost){
+    if (conn && conn.open) conn.send({ t:'act', kind, from, to });
+    return;
+  }
+  applyAction(G.pid, { kind, from, to });
+}
+function applyAction(pid, d){
+  if (!G || G.over || !G.nodes[d.from] || G.nodes[d.from].owner !== pid) return;
+  if (d.kind === 'set'){
+    if (d.to >= 0 && d.to !== d.from) setRoute(d.from, d.to);
+  } else if (d.kind === 'cut') cutRoute(d.from);
+}
+function packState(){
+  return {
+    mapName: G.mapName, mapPlayers: G.mapPlayers, time: G.time, over: G.over,
+    nodes: G.nodes.map(n => ({ fx:n.fx, fy:n.fy, owner:n.owner,
+      units: Math.round(n.units*10)/10, cap:n.cap, lvl:n.lvl,
+      routes: n.routes.slice(), flowT: n.flowT })),
+    armies: G.armies.map(a => ({ from:a.from, to:a.to, prog: a.prog,
+      speed:a.speed, owner:a.owner, count:a.count }))
+  };
+}
+function startNetGame(s, pid){
+  G = {
+    mapName: s.mapName, mapPlayers: s.mapPlayers, pid: pid, bot: false,
+    nodes: s.nodes.map(n => ({
+      fx:n.fx, fy:n.fy,
+      x: innerWidth*n.fx, y: 60 + (innerHeight-70)*n.fy,
+      owner:n.owner, units:n.units, cap:n.cap, lvl:n.lvl,
+      routes: n.routes.slice(), flowT: n.flowT
+    })),
+    armies: [],
+    time: s.time, over: s.over, botT: 1.5, botInterval: 1e9
+  };
+  G.armies = s.armies.map(a => {
+    const A = G.nodes[a.from], B = G.nodes[a.to];
+    return { from:a.from, to:a.to, sx:A.x, sy:A.y, tx:B.x, ty:B.y,
+      x: A.x + (B.x-A.x)*a.prog, y: A.y + (B.y-A.y)*a.prog,
+      prog:a.prog, speed:a.speed, owner:a.owner, count:a.count };
+  });
+  showGameUI();
+  closeWait();
+}
+function applyState(s){
+  if (!G) { startNetGame(s, 2); return; }
+  const wasOver = G.over;
+  G.mapName = s.mapName; G.mapPlayers = s.mapPlayers; G.time = s.time; G.over = s.over;
+  G.nodes = s.nodes.map(n => ({
+    fx:n.fx, fy:n.fy,
+    x: innerWidth*n.fx, y: 60 + (innerHeight-70)*n.fy,
+    owner:n.owner, units:n.units, cap:n.cap, lvl:n.lvl,
+    routes: n.routes.slice(), flowT: n.flowT
+  }));
+  G.armies = s.armies.map(a => {
+    const A = G.nodes[a.from], B = G.nodes[a.to];
+    return { from:a.from, to:a.to, sx:A.x, sy:A.y, tx:B.x, ty:B.y,
+      x: A.x + (B.x-A.x)*a.prog, y: A.y + (B.y-A.y)*a.prog,
+      prog:a.prog, speed:a.speed, owner:a.owner, count:a.count };
+  });
+  if (s.over && !wasOver){
+    const alive = [...new Set(G.nodes.filter(n=>n.owner).map(n=>n.owner))];
+    const win = alive[0] === G.pid;
+    showBanner(win ? 'Победа! 🏆' : 'Поражение', 'Ждём хоста…', function(){});
+  }
+}
+function sendStart(){
+  if (conn && conn.open) conn.send({ t:'start', pid:2, code:roomCode, state:packState() });
+}
+function netNextRound(){
+  if (!isHost) return;
+  const duo = MAPS.filter(m => m.players === 2);
+  placeFromMap(duo[Math.floor(Math.random()*duo.length)], 1, false);
+  showGameUI();
+  sendStart();
+}
+
+refreshAtt();
+</script>
+</body>
+</html>
