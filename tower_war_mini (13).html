@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tower War Mini</title>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;font-family:"PT Sans",Arial,sans-serif}
+body{position:fixed;inset:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#9fce7e}
+.hidden{display:none!important}
+.scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:10;overflow-y:auto;padding:16px}
+#menu{background:linear-gradient(180deg,#8ecdf0 0%,#a9dca0 48%,#8ed180 100%)}
+.mtop{position:relative;width:100%;max-width:420px;min-height:30px}
+#menu .title{font:800 44px/1 "PT Sans",Arial,sans-serif;color:#fff;text-align:center;letter-spacing:2px;text-shadow:0 3px 0 #1d5fb8,0 6px 14px rgba(29,95,184,.45);margin-top:2px}
+#menu .subtitle{font:700 20px "PT Sans",Arial;color:#fffdf2;text-align:center;letter-spacing:6px;text-shadow:0 2px 0 rgba(29,95,184,.6);margin:6px 0 22px}
+.mbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.bigbtn{display:block;width:100%;padding:15px 20px;border:none;border-radius:20px;font:700 21px/1.2 "PT Sans",Arial;color:#fff;background:#2f7de1;box-shadow:0 4px 0 #1d5fb8,0 10px 18px rgba(23,50,90,.22);cursor:pointer;letter-spacing:.3px;transition:transform .08s,box-shadow .08s;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #1d5fb8,0 4px 10px rgba(23,50,90,.18)}
+.bigbtn.orange{background:#ff9f2e;box-shadow:0 4px 0 #d97f0e,0 10px 18px rgba(120,60,0,.2)}
+.bigbtn.orange:active{box-shadow:0 1px 0 #d97f0e,0 4px 10px rgba(120,60,0,.15)}
+.bigbtn.green{background:#3cb96a;box-shadow:0 4px 0 #2a9151,0 10px 18px rgba(20,80,40,.2)}
+.bigbtn.green:active{box-shadow:0 1px 0 #2a9151,0 4px 10px rgba(20,80,40,.15)}
+.bigbtn:disabled{opacity:.55;box-shadow:0 4px 0 rgba(0,0,0,.15);transform:none;cursor:default}
+.attcard{background:#fffdf5;border-radius:22px;padding:16px 18px;box-shadow:0 10px 24px rgba(31,41,55,.22)}
+.attrow{display:flex;justify-content:space-between;align-items:center;font:700 18px "PT Sans",Arial;color:#22303f}
+.attrow .num{color:#2f7de1}
+.attbar{height:12px;background:#e6e9ef;border-radius:8px;margin:9px 0 7px;overflow:hidden}
+.attbar div{height:100%;background:linear-gradient(90deg,#3cb96a,#7fd18f);border-radius:8px;transition:width .4s}
+.attsub{font:400 14px "PT Sans",Arial;color:#5a6472;margin-bottom:12px}
+.mfoot{margin-top:18px;font:600 14px "PT Sans",Arial;color:#3c5232;text-align:center;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.backbtn{display:inline-block;margin-top:14px;padding:10px 22px;border:none;border-radius:16px;background:#eef1f6;color:#3c4a5c;font:700 16px "PT Sans",Arial;cursor:pointer;box-shadow:0 3px 0 #cfd6e0}
+.backbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #cfd6e0}
+.dcard{background:#fffdf5;border-radius:26px;padding:24px 20px;max-width:340px;width:100%;box-shadow:0 14px 34px rgba(31,41,55,.3);text-align:center}
+.dtitle{font:800 24px "PT Sans",Arial;color:#22303f;margin-bottom:16px}
+.codeBigRow{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}
+#waitCode{font:800 40px/1 "PT Sans",Arial;color:#2f7de1;letter-spacing:6px;background:#eef3fb;border:3px dashed #a9c6ee;border-radius:14px;padding:8px 14px 8px 20px}
+.copybtn{padding:10px 14px;border:none;border-radius:14px;background:#3cb96a;color:#fff;font:700 15px "PT Sans",Arial;cursor:pointer;box-shadow:0 3px 0 #2a9151}
+.copybtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2a9151}
+.wstat{font:600 16px "PT Sans",Arial;color:#3c4a5c;margin:6px 0}
+.wtimer{font:700 20px "PT Sans",Arial;color:#e5484d;margin:8px 0 14px}
+.spin{width:34px;height:34px;margin:4px auto 14px;border-radius:50%;border:4px solid #d8e2ee;border-top-color:#2f7de1;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.codeInRow{display:flex;gap:10px;justify-content:center;align-items:stretch;margin:14px 0 4px}
+#codeIn{width:130px;padding:12px 8px;font:800 26px "PT Sans",Arial;color:#22303f;text-align:center;letter-spacing:6px;border:3px solid #a9c6ee;border-radius:14px;background:#fff;outline:none}
+#codeIn:focus{border-color:#2f7de1}
+.codeInRow .bigbtn{width:auto;margin:0;padding:12px 18px;font-size:18px}
+#errBox{background:rgba(31,41,55,.55)}
+#endScr{background:rgba(20,30,45,.55)}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(23,32,44,.88);color:#fff;font:600 15px "PT Sans",Arial;padding:10px 18px;border-radius:14px;z-index:50;max-width:86%;text-align:center}
+#gameWrap{position:absolute;inset:0;z-index:5}
+#cv{position:absolute;inset:0;display:block;touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none;z-index:6}
+#hudL{background:rgba(255,255,255,.85);border-radius:12px;padding:7px 12px;font:700 15px "PT Sans",Arial;color:#22303f;box-shadow:0 3px 8px rgba(31,41,55,.15)}
+#netBadge{background:rgba(255,255,255,.85);border-radius:12px;padding:7px 10px;font:700 13px "PT Sans",Arial;color:#2a9151;box-shadow:0 3px 8px rgba(31,41,55,.15);margin-right:8px}
+#btnExit{pointer-events:auto;width:40px;height:40px;border:none;border-radius:50%;background:#e5484d;color:#fff;font:800 18px "PT Sans",Arial;cursor:pointer;box-shadow:0 3px 0 #b52f35}
+#btnExit:active{transform:translateY(2px);box-shadow:0 1px 0 #b52f35}
+#hudR{pointer-events:auto;display:flex;align-items:center}
+</style>
+</head>
+<body>
+
+<div id="menu" class="scr">
+  <svg width="120" height="52" viewBox="0 0 120 52" style="margin-bottom:-6px;opacity:.95"><g fill="#ffffff" opacity=".9"><ellipse cx="38" cy="34" rx="26" ry="14"/><ellipse cx="62" cy="26" rx="22" ry="13"/><ellipse cx="88" cy="36" rx="24" ry="12"/></g></svg>
+  <div class="title">TOWER WAR</div>
+  <div class="subtitle">MINI</div>
+  <div class="mbox">
+    <button id="btnSolo" class="bigbtn" onclick="startSolo()">⚔️ Одиночная игра</button>
+    <button id="btnDuel" class="bigbtn orange" onclick="openDuel()">👥 Дуэль с другом</button>
+    <div class="attcard">
+      <div class="attrow"><span>Попытки</span><span class="num" id="attNum">10/10</span></div>
+      <div class="attbar"><div id="attBar" style="width:100%"></div></div>
+      <div class="attsub" id="attSub">Попытки полные — вперёд, в бой!</div>
+      <button id="btnAd" class="bigbtn green" onclick="getAttempt()">🎬 Реклама · +1 попытка</button>
+    </div>
+  </div>
+  <div class="mfoot">Захватывай башни · черти маршруты · побеждай</div>
+</div>
+
+<div id="duelPick" class="scr" style="background:linear-gradient(180deg,#8ecdf0,#8ed180)">
+  <div class="dcard">
+    <div class="dtitle">Дуэль с другом</div>
+    <button class="bigbtn" onclick="hostRoom()">🏠 Создать комнату</button>
+    <button class="bigbtn orange" onclick="openJoin()">🔑 Подключиться по коду</button>
+    <div class="codeInRow hidden" id="joinRow">
+      <input id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" oninput="filterCode()">
+      <button class="bigbtn green" onclick="guestRoom()">Войти</button>
+    </div>
+    <div class="wstat">Создай комнату и отправь код другу — он введёт его у себя.</div>
+    <button class="backbtn" onclick="showScr('menu')">← Назад</button>
+  </div>
+</div>
+
+<div id="wait" class="scr" style="background:rgba(31,41,55,.5)">
+  <div class="dcard">
+    <div class="dtitle" id="waitTitle">Ваша комната</div>
+    <div class="codeBigRow">
+      <span id="waitCode">····</span>
+      <button class="copybtn" id="btnCopy" onclick="copyCode()">📋 Копировать</button>
+    </div>
+    <div class="spin"></div>
+    <div class="wstat" id="waitStat">Ожидание второго игрока…</div>
+    <div class="wtimer" id="waitTimer">Осталось: 1:00</div>
+    <button class="backbtn" onclick="cancelWait()">Отмена</button>
+  </div>
+</div>
+
+<div id="errBox" class="scr hidden">
+  <div class="dcard">
+    <div class="dtitle" id="errTitle">Ошибка</div>
+    <div class="wstat" id="errMsg"></div>
+    <button class="bigbtn" id="errRetry" onclick="">Повторить</button>
+    <button class="backbtn" onclick="showScr('menu')">В меню</button>
+  </div>
+</div>
+
+<div id="gameWrap" class="hidden">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div id="hudL">Tower War</div>
+    <div id="hudR"><span id="netBadge" class="hidden"></span><button id="btnExit" onclick="exitGame()">✕</button></div>
+  </div>
+  <div id="toast" class="hidden"></div>
+  <div id="endScr" class="scr hidden">
+    <div class="dcard">
+      <div class="dtitle" id="endTitle">Победа!</div>
+      <div class="wstat" id="endSub"></div>
+      <button class="bigbtn" id="btnAgain" onclick="againGame()">Играть снова</button>
+      <button class="backbtn" onclick="exitGame()">В меню</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+function show(id){var e=$(id);if(e)e.classList.remove("hidden");}
+function hide(id){var e=$(id);if(e)e.classList.add("hidden");}
+function toast(msg,dur){var t=$("toast");if(!t)return;t.textContent=msg;t.classList.remove("hidden");if(t._tm)clearTimeout(t._tm);t._tm=setTimeout(function(){t.classList.add("hidden");},dur||1900);}
+function fmtTime(ms){ms=Math.max(0,ms);var s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}
+function isF(x){return typeof x==="number"&&isFinite(x);}
+var tg=null;try{if(window.Telegram&&window.Telegram.WebApp){tg=window.Telegram.WebApp;tg.ready();tg.expand();}}catch(e){}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+</script>
+<script>
+/* ======== КОНСТАНТЫ И СОСТОЯНИЕ ======== */
+var ATT_MAX=10, REFILL=600000;
+var lvl=1; try{var _l=parseInt(lsGet("tw_lvl")||"1",10); if(_l>=1&&_l<999)lvl=_l;}catch(e){}
+var att={n:ATT_MAX,ts:Date.now()};
+var game=null,rafId=0,lastT=0;
+var COLOR={1:["#2f7de1","#1d5fb8"],2:["#e5484d","#b52f35"],3:["#f5a623","#c47f0f"],0:["#8a95a5","#5f6a7a"]};
+var SIDE_NAME={1:"синие",2:"красные",3:"жёлтые",0:"нейтральные"};
+var MAPS=[
+ {n:"Первый шаг",ts:[[.14,.78,1,25],[.86,.22,2,18],[.5,.5,0,10],[.82,.76,0,8],[.18,.24,0,8],[.5,.14,0,6],[.86,.5,0,5]]},
+ {n:"Деревня",ts:[[.12,.8,1,22],[.88,.2,2,18],[.3,.55,0,7],[.7,.45,0,7],[.5,.85,0,6],[.5,.15,0,6],[.14,.45,0,6],[.86,.72,0,6]]},
+ {n:"Крепость",ts:[[.12,.78,1,26],[.88,.22,2,22],[.5,.5,0,14],[.3,.3,0,8],[.7,.7,0,8],[.3,.7,2,8],[.7,.3,2,8]]},
+ {n:"Река",ts:[[.14,.82,1,24],[.86,.18,2,24],[.3,.5,0,9],[.7,.5,0,9],[.5,.75,0,7],[.5,.25,0,7]]},
+ {n:"Логово",ts:[[.1,.8,1,28],[.9,.2,2,26],[.4,.6,3,12],[.6,.4,3,12],[.5,.5,0,10],[.25,.3,0,7],[.75,.7,0,7]]}
+];
+var DMAPS=[
+ {n:"Дуэль: Классика",ts:[[.14,.8,1,25],[.86,.2,2,25],[.5,.5,0,8],[.3,.35,0,6],[.7,.65,0,6],[.28,.68,0,6],[.72,.32,0,6]]},
+ {n:"Дуэль: Развилка",ts:[[.14,.78,1,24],[.86,.22,2,24],[.4,.5,0,7],[.6,.5,0,7],[.5,.3,0,7],[.5,.7,0,7]]},
+ {n:"Дуэль: Коридор",ts:[[.12,.5,1,26],[.88,.5,2,26],[.35,.5,0,8],[.5,.5,0,10],[.65,.5,0,8],[.35,.25,0,5],[.35,.75,0,5],[.65,.25,0,5],[.65,.75,0,5]]}
+];
+function mySide(){return game?game.side:1;}
+function showScr(name){["menu","duelPick","wait","errBox"].forEach(function(s){hide(s);});if(name)show(name);if(name==="menu")updateMenu();}
+function refillLeft(){loadAtt();return att.n>=ATT_MAX?0:REFILL-(Date.now()-att.ts);}
+function loadAtt(){var d=null;try{d=JSON.parse(lsGet("tw_att")||"null");}catch(e){d=null;}
+ if(!d||typeof d.n!=="number"||typeof d.ts!=="number")d={n:ATT_MAX,ts:Date.now()};
+ d.n=Math.max(0,Math.min(ATT_MAX,Math.round(d.n)));
+ if(d.n<ATT_MAX){var w=0;while(d.n<ATT_MAX&&Date.now()-d.ts>=REFILL){d.n++;d.ts+=REFILL;w++;}if(w)d.ts=Date.now();}
+ else d.ts=Date.now(); att=d;}
+function saveAtt(){lsSet("tw_att",JSON.stringify(att));}
+function updateMenu(){
+ loadAtt();
+ var nEl=$("attNum");if(!nEl)return;
+ nEl.textContent=att.n+"/"+ATT_MAX;
+ $("attBar").style.width=Math.round(att.n/ATT_MAX*100)+"%";
+ var full=att.n>=ATT_MAX;
+ $("attSub").textContent=full?"Попытки полные — вперёд, в бой!":"+1 попытка через "+fmtTime(refillLeft());
+ var b=$("btnAd");b.disabled=full;b.textContent=full?"Попытки полные ✓":"🎬 Реклама · +1 попытка";
+}
+function menuTick(){if(!$("menu").classList.contains("hidden"))updateMenu();}
+/* ======== ЗВУК ======== */
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}if(AC&&AC.state==="suspended"){try{AC.resume();}catch(e){}}return AC;}
+function beep(f0,f1,dur,type,vol,delay){var c=ac();if(!c)return;try{var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(delay||0);o.type=type||"square";o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol||0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.02);}catch(e){}}
+function sfx(k){
+ if(k==="click")beep(640,0,0.06,"square",0.05);
+ else if(k==="route")beep(430,660,0.12,"triangle",0.09);
+ else if(k==="hit")beep(190,120,0.09,"sawtooth",0.07);
+ else if(k==="cap"){beep(523,0,0.09,"triangle",0.1);beep(784,0,0.12,"triangle",0.1,0.09);}
+ else if(k==="win"){beep(523,0,0.12,"triangle",0.11);beep(659,0,0.12,"triangle",0.11,0.12);beep(784,0,0.22,"triangle",0.12,0.24);}
+ else if(k==="lose"){beep(392,0,0.16,"triangle",0.1);beep(311,0,0.16,"triangle",0.1,0.16);beep(233,0,0.3,"triangle",0.11,0.32);}
+}
+/* ======== РЕКЛАМА ADSGRAM ======== */
+var adCtl=null,adBusy=false;
+function initAd(){if(adCtl||!window.Adsgram)return adCtl;try{adCtl=new Adsgram({blockId:"68086"});}catch(e){adCtl=null;}return adCtl;}
+function getAttempt(){
+ sfx("click");loadAtt();
+ if(att.n>=ATT_MAX){toast("Попытки полные!");return;}
+ if(adBusy)return;
+ if(!window.Adsgram){toast("Реклама недоступна — проверь интернет");return;}
+ var c=initAd();if(!c){toast("Реклама недоступна — попробуй позже");return;}
+ adBusy=true;toast("Реклама загружается…",60000);
+ try{
+  c.show().then(function(){loadAtt();att.n=Math.min(ATT_MAX,att.n+1);saveAtt();adBusy=false;updateMenu();toast("Попытка получена! +1");sfx("cap");})
+  .catch(function(){adBusy=false;toast("Реклама не показана — попытка не начислена");});
+ }catch(e){adBusy=false;toast("Реклама недоступна");}
+}
+/* ======== ХОЛСТ ======== */
+var cv=null,ctx=null,W=0,H=0,DPR=1;
+function resizeCv(){
+ var vv=window.visualViewport;
+ var w=Math.round(vv?vv.width:window.innerWidth);
+ var h=Math.round(tg&&tg.viewportStableHeight?tg.viewportStableHeight:(vv?vv.height:window.innerHeight));
+ if(w<60||h<60)return;
+ var d=Math.min(2,window.devicePixelRatio||1);
+ if(!cv){cv=$("cv");ctx=cv.getContext("2d");}
+ W=w;H=h;DPR=d;
+ cv.width=Math.round(w*d);cv.height=Math.round(h*d);
+ cv.style.width=w+"px";cv.style.height=h+"px";
+ ctx.setTransform(d,0,0,d,0,0);
+}
+window.addEventListener("resize",resizeCv);
+window.addEventListener("orientationchange",function(){setTimeout(resizeCv,180);});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",resizeCv);
+if(tg&&tg.onEvent)try{tg.onEvent("viewportChanged",resizeCv);}catch(e){}
+</script>
+
+<script>
+/* ======== ИГРОВОЕ ЯДРО ======== */
+function routeLimit(u){return u>=15?3:(u>=5?2:1);}
+function distFrac(a,b){return Math.hypot(a.fx-b.fx,a.fy-b.fy);}
+function qctrl(a,b){var mx=(a.fx+b.fx)/2,my=(a.fy+b.fy)/2;var dx=b.fx-a.fx,dy=b.fy-a.fy;var l=Math.hypot(dx,dy)||0.001;return[mx+(-dy/l)*0.16*l,my+(dx/l)*0.16*l];}
+function qpt(a,b,cr,t){var x0=a.fx,y0=a.fy,x1=cr[0],y1=cr[1],x2=b.fx,y2=b.fy;var u=1-t;return[u*u*x0+2*u*t*x1+t*t*x2,u*u*y0+2*u*t*y1+t*t*y2];}
+function spawnWar(f,t,s){if(!game)return;var a=game.towers[f],b=game.towers[t];var df=distFrac(a,b);var v=1/Math.max(0.25,df*2.2);game.war.push({f:f,t:t,o:s,pr:0,v:v,tm:Math.random()*6});}
+function setRoute(f,t,s){
+ if(!game||f===t)return false;
+ var T=game.towers;if(!T[f]||!T[t])return false;
+ if(T[f].o!==s)return false;
+ for(var i=0;i<game.routes.length;i++){var r=game.routes[i];if(r.f===f&&r.t===t)return false;}
+ var lim=routeLimit(T[f].u);var mine=[];
+ for(var j=0;j<game.routes.length;j++)if(game.routes[j].f===f&&game.routes[j].s===s)mine.push(j);
+ if(mine.length>=lim)game.routes.splice(mine[0],1);
+ game.routes.push({f:f,t:t,s:s,tm:0.35});
+ return true;
+}
+function trimRoute(f,s){if(!game)return false;for(var i=game.routes.length-1;i>=0;i--){var r=game.routes[i];if(r.f===f&&r.s===s){game.routes.splice(i,1);return true;}}return false;}
+function arrive(w){
+ if(!game)return;var d=game.towers[w.t];if(!d)return;
+ if(d.o===w.o){if(d.u<99)d.u++;d.fl=Math.min(4,1+Math.floor(d.u/10));}
+ else{if(d.u>0){d.u--;d.flash=0.5;if(game.side===1||game.mode!=="duel")sfx("hit");}
+ else{d.o=w.o;d.flash=0.8;d.acc=0;sfx("cap");}}
+}
+function botInterval(side){var base=Math.max(1.3,3.1-0.15*(lvl-1));return side===2?base:base+0.7;}
+function botAct(side){
+ if(!game||game.over)return;
+ var mine=[],foes=[];
+ for(var i=0;i<game.towers.length;i++){if(game.towers[i].o===side)mine.push(i);else foes.push(i);}
+ if(!mine.length||!foes.length)return;
+ for(var m=0;m<mine.length;m++){
+  var fi=mine[m],t=game.towers[fi];
+  for(var j=game.routes.length-1;j>=0;j--){var r=game.routes[j];if(r.f===fi&&r.s===side&&game.towers[r.t].o===side)game.routes.splice(j,1);}
+  var cnt=0;for(var j2=0;j2<game.routes.length;j2++)if(game.routes[j2].f===fi&&game.routes[j2].s===side)cnt++;
+  if(cnt>=routeLimit(t.u)||t.u<6)continue;
+  var best=-1,bs=1e9;
+  for(var k=0;k<foes.length;k++){var e=game.towers[foes[k]];var sc=e.u*1.5+distFrac(t,e)*100;if(sc<bs){bs=sc;best=foes[k];}}
+  if(best>=0)setRoute(fi,best,side);
+ }
+}
+function checkEnd(){
+ if(!game||game.over)return;
+ var o1=false,o2=false,o3=false;
+ for(var i=0;i<game.towers.length;i++){var o=game.towers[i].o;if(o===1)o1=true;else if(o===2)o2=true;else if(o===3)o3=true;}
+ if(game.mode==="solo"){
+  if(!o1){endGame(false);return;}
+  if(!o2&&!o3){endGame(true);return;}
+ }else{
+  if(!o1){endGame(false);return;}
+  if(!o2){endGame(true);return;}
+ }
+}
+function endGame(win){
+ if(!game||game.over)return;
+ game.over=true;game.won=win;
+ if(game.mode==="duel"){try{if(game.side===1)netSend({t:"e",w:win?1:2},true);}catch(e){}}
+ setTimeout(function(){if(game&&game.over)showEnd();},700);
+}
+function newGame(mapIdx,mode,side){
+ var list=mode==="duel"?DMAPS:MAPS;
+ var md=list[((mapIdx%list.length)+list.length)%list.length];
+ game={mode:mode,side:side,mapIdx:mapIdx,mapName:md.n,towers:[],routes:[],war:[],time:0,over:false,won:false,winner:0,botT:{},drag:null};
+ for(var i=0;i<md.ts.length;i++){var s=md.ts[i];
+  game.towers.push({fx:s[0],fy:s[1],o:s[2],u:Math.max(0,Math.round(s[3])),acc:0,fl:Math.min(4,1+Math.floor(Math.max(0,Math.round(s[3]))/10)),flash:0});}
+ if(mode==="solo"){
+  if(md.ts.some(function(s){return s[2]===3;}))game.botT[3]=2.4;
+  if(md.ts.some(function(s){return s[2]===2;}))game.botT[2]=1.1;
+ }
+}
+function tick(dt){
+ if(!game||game.over)return;
+ game.time+=dt;
+ if(game.mode==="duel"&&game.side===2){for(var i=0;i<game.towers.length;i++)if(game.towers[i].flash>0)game.towers[i].flash=Math.max(0,game.towers[i].flash-dt);return;}
+ var i,r;
+ for(i=0;i<game.towers.length;i++){var t=game.towers[i];
+  if(t.o>0&&t.u<99){t.acc+=0.7*dt;while(t.acc>=1&&t.u<99){t.u++;t.acc-=1;}t.fl=Math.min(4,1+Math.floor(t.u/10));}
+  if(t.flash>0)t.flash=Math.max(0,t.flash-dt);}
+ for(r=game.routes.length-1;r>=0;r--){var ro=game.routes[r];
+  var src=game.towers[ro.f],dst=game.towers[ro.t];
+  if(!src||!dst||src.o!==ro.s){game.routes.splice(r,1);continue;}
+  ro.tm-=dt;
+  if(ro.tm<=0){if(src.u>1){src.u--;spawnWar(ro.f,ro.t,ro.s);}ro.tm=0.9;}}
+ for(var w=game.war.length-1;w>=0;w--){var wa=game.war[w];wa.pr+=wa.v*dt;if(wa.pr>=1){arrive(wa);game.war.splice(w,1);}}
+ if(game.mode==="solo"){var any=false;
+  for(var k in game.botT){any=true;game.botT[k]-=dt;if(game.botT[k]<=0){game.botT[k]=botInterval(+k);botAct(+k);}}
+  if(!any){for(i=0;i<game.towers.length;i++){if(game.towers[i].o===2){game.botT[2]=botInterval(2);break;}}}}
+ checkEnd();
+ if(game.mode==="duel"&&game.side===1)netSend(buildState(),false);
+}
+function buildState(){
+ var to=[],rt=[],w=[],i;
+ for(i=0;i<game.towers.length;i++){to.push(game.towers[i].o,game.towers[i].u);}
+ for(i=0;i<game.routes.length;i++){var r=game.routes[i];rt.push([r.f,r.t,r.s]);}
+ for(i=0;i<game.war.length;i++){var q=game.war[i];w.push([q.f,q.t,q.o,Math.round(q.pr*1000)/1000,Math.round(q.v*10000)/10000]);}
+ return{t:"s",to:to,rt:rt,w:w};
+}
+function applyState(d){
+ if(!game)throw 0;
+ if(!d.to||!d.to.length||d.to.length!==game.towers.length*2)throw 0;
+ var i,j;
+ for(i=0;i<game.towers.length;i++){
+  var o=d.to[i*2],u=d.to[i*2+1];
+  if(o!==0&&o!==1&&o!==2)throw 0;
+  if(!isF(u)||u<0||u>99)throw 0;
+  var t=game.towers[i];
+  if(t.o!==o){t.o=o;t.flash=0.7;if(o!==0)sfx("cap");}
+  t.u=Math.round(u);t.fl=Math.min(4,1+Math.floor(t.u/10));
+ }
+ var nr=[];
+ if(d.rt)for(j=0;j<d.rt.length;j++){var r=d.rt[j];if(!r||r.length<3)continue;
+  var f=r[0],tt=r[1],s=r[2];
+  if(!isF(f)||!isF(tt)||!isF(s))continue;f=Math.floor(f);tt=Math.floor(tt);
+  if(s!==1&&s!==2)continue;
+  if(f<0||tt<0||f>=game.towers.length||tt>=game.towers.length||f===tt)continue;
+  nr.push({f:f,t:tt,s:s,tm:0});}
+ game.routes=nr;
+ var nw=[];
+ if(d.w)for(j=0;j<d.w.length;j++){var q=d.w[j];if(!q||q.length<5)continue;
+  var wf=Math.floor(q[0]),wt=Math.floor(q[1]),wo=q[2],wp=q[3],wv=q[4];
+  if(!isF(wp)||!isF(wv))continue;
+  if(wo!==1&&wo!==2)continue;
+  if(wf<0||wt<0||wf>=game.towers.length||wt>=game.towers.length)continue;
+  wp=Math.max(0,Math.min(1,wp));wv=Math.max(0.1,Math.min(3,wv));
+  nw.push({f:wf,t:wt,o:wo,pr:wp,v:wv,tp:Date.now()});}
+ game.war=nw;
+}
+</script>
+<script>
+/* ======== ОТРИСОВКА ======== */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawField(){
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#a9d68f");g.addColorStop(1,"#8fc779");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="rgba(255,255,255,0.09)";
+ var step=46;var off=(game?game.time*4:0)%step;
+ for(var x=-step;x<W+step;x+=step)for(var y=-step;y<H+step;y+=step){ctx.beginPath();ctx.arc(x+off*0.3,y+off*0.3,2.2,0,6.29);ctx.fill();}
+}
+function drawRoutes(dt){
+ if(!game)return;
+ for(var i=0;i<game.routes.length;i++){
+  var r=game.routes[i];var a=game.towers[r.f],b=game.towers[r.t];if(!a||!b)continue;
+  var ax=a.fx*W,ay=a.fy*H,bx=b.fx*W,by=b.fy*H;
+  var cr=qctrl(a,b);
+  var x0=ax,y0=ay,x1=cr[0]*W,y1=cr[1]*H,x2=bx,y2=by;
+  ctx.setLineDash([11,9]);ctx.lineDashOffset=-((game.time*46)%20);
+  ctx.strokeStyle=COLOR[r.s][0];ctx.lineWidth=4.5;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x1,y1,x2,y2);ctx.stroke();
+  ctx.setLineDash([]);
+  var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+  ctx.fillStyle=COLOR[r.s][0];
+  ctx.beginPath();ctx.moveTo(x2+dx*10,y2+dy*10);ctx.lineTo(x2-dy*5-dx*3,y2+dx*5-dy*3);ctx.lineTo(x2+dy*5-dx*3,y2-dx*5-dy*3);ctx.closePath();ctx.fill();
+ }
+}
+function warriorPos(q){
+ if(!game)return[0,0];
+ var a=game.towers[q.f],b=game.towers[q.t];if(!a||!b)return[0,0];
+ var cr=qctrl(a,b);
+ var pr=q.pr;
+ if(net.chan&&game.side===2&&q.tp){pr=Math.min(1,q.pr+(Date.now()-q.tp)/1000*q.v);}
+ var p=qpt(a,b,cr,pr);
+ var bob=Math.sin(game.time*9+q.tm)*1.6;
+ return[p[0]*W,p[1]*H-bob];
+}
+function drawWarriors(){
+ if(!game)return;
+ for(var i=0;i<game.war.length;i++){
+  var q=game.war[i];var p=warriorPos(q);
+  var c=COLOR[q.o][0],cd=COLOR[q.o][1];
+  ctx.fillStyle="rgba(0,0,0,0.15)";ctx.beginPath();ctx.ellipse(p[0],p[1]+6,5,2,0,0,6.29);ctx.fill();
+  ctx.fillStyle=c;ctx.strokeStyle=cd;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(p[0]-4,p[1]+6);ctx.lineTo(p[0]+4,p[1]+6);ctx.lineTo(p[0]+4,p[1]-2);ctx.lineTo(p[0]-4,p[1]-2);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(p[0],p[1]-5,3.6,0,6.29);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=cd;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p[0]+5,p[1]+5);ctx.lineTo(p[0]+6,p[1]-8);ctx.stroke();
+ }
+}
+function drawTower(t,i){
+ var x=t.fx*W,y=t.fy*H;
+ var s=30+6*t.fl;
+ var c=COLOR[t.o][0],cd=COLOR[t.o][1];
+ var mine=game.towers[i].o===mySide();
+ ctx.fillStyle="rgba(0,0,0,0.16)";ctx.beginPath();ctx.ellipse(x,y+4,s*0.62,7,0,0,6.29);ctx.fill();
+ if(mine&&!game.over){
+  var pl=0.35+0.25*Math.sin(game.time*4);
+  ctx.strokeStyle="rgba(255,255,255,"+pl.toFixed(2)+")";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(x,y-2,s*0.78,0,6.29);ctx.stroke();
+ }
+ ctx.fillStyle=c;ctx.strokeStyle=cd;ctx.lineWidth=3;
+ rr(x-s/2,y-s,s,s,7);ctx.fill();ctx.stroke();
+ var rows=t.fl;
+ for(var fi=0;fi<rows;fi++){
+  var rowH=(s-8)/rows;
+  var wy2=y-s+4+fi*rowH+rowH*0.18;
+  ctx.fillStyle="rgba(255,255,255,0.88)";
+  rr(x-11,wy2,7,Math.min(6,rowH*0.5),1.5);ctx.fill();
+  rr(x+4,wy2,7,Math.min(6,rowH*0.5),1.5);ctx.fill();
+ }
+ ctx.fillStyle=cd;
+ ctx.beginPath();ctx.moveTo(x-s/2-5,y-s);ctx.lineTo(x+s/2+5,y-s);ctx.lineTo(x,y-s-13);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle="#31435a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-s-13);ctx.lineTo(x,y-s-26);ctx.stroke();
+ ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-s-26);ctx.lineTo(x+13,y-s-22.5);ctx.lineTo(x,y-s-19);ctx.closePath();ctx.fill();
+ if(t.flash>0){ctx.fillStyle="rgba(255,255,255,"+(t.flash*0.7).toFixed(2)+")";rr(x-s/2,y-s,s,s,7);ctx.fill();}
+ ctx.fillStyle="#fff";ctx.strokeStyle=cd;ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(x,y+12,12,0,6.29);ctx.fill();ctx.stroke();
+ ctx.fillStyle="#22303f";ctx.font='bold 13px "PT Sans",Arial';ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(String(t.u),x,y+12.5);
+ var lim=routeLimit(t.u),used=0;
+ for(var j=0;j<game.routes.length;j++)if(game.routes[j].f===i&&game.routes[j].s===t.o)used++;
+ for(var k2=0;mine&&k2<lim;k2++){
+  ctx.beginPath();ctx.arc(x-((lim-1)*8)/2+k2*8,y+30,3,0,6.29);
+  ctx.fillStyle=k2<used?COLOR[t.o][0]:"rgba(34,48,63,0.25)";ctx.fill();
+ }
+}
+function draw(){
+ if(!ctx||!game)return;
+ drawField();
+ drawRoutes();
+ drawWarriors();
+ for(var i=0;i<game.towers.length;i++)drawTower(game.towers[i],i);
+ if(game.drag){
+  var a=game.towers[game.drag.f];
+  var ax=a.fx*W,ay=a.fy*H;
+  ctx.setLineDash([9,7]);ctx.strokeStyle="rgba(255,255,255,0.95)";ctx.lineWidth=4;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(game.drag.x,game.drag.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="rgba(255,255,255,0.95)";ctx.beginPath();ctx.arc(game.drag.x,game.drag.y,6,0,6.29);ctx.fill();
+ }
+}
+function loop(ts){
+ rafId=0;
+ if(!game)return;
+ if(!lastT)lastT=ts;
+ var dt=Math.min(0.05,(ts-lastT)/1000||0);lastT=ts;
+ try{tick(dt);}catch(e){}
+ try{draw();}catch(e){}
+ rafId=requestAnimationFrame(loop);
+}
+/* ======== ВВОД ======== */
+var lastWarn=0;
+function towerAt(x,y){
+ if(!game)return -1;
+ for(var i=0;i<game.towers.length;i++){var t=game.towers[i];
+  if(Math.hypot(t.fx*W-x,t.fy*H-y)<42)return i;}
+ return -1;
+}
+function onDown(e){
+ ac();if(!game||game.over)return;
+ var i=towerAt(e.clientX,e.clientY);
+ if(i<0)return;
+ if(game.towers[i].o!==mySide()){
+  var now=Date.now();if(now-lastWarn>1500){lastWarn=now;toast("Тянуть можно только от своей башни!");}
+  return;
+ }
+ game.drag={f:i,x:e.clientX,y:e.clientY};
+ if(cv.setPointerCapture&&e.pointerId!==undefined)try{cv.setPointerCapture(e.pointerId);}catch(err){}
+}
+function onMove(e){if(game&&game.drag){game.drag.x=e.clientX;game.drag.y=e.clientY;}}
+function onUp(e){
+ if(!game||!game.drag)return;
+ var j=towerAt(game.drag.x,game.drag.y);
+ var f=game.drag.f;game.drag=null;
+ if(j<0)return;
+ if(j===f){doTrim(f);return;}
+ doRoute(f,j);
+}
+function doRoute(f,t){
+ if(!game||game.over)return;
+ if(game.mode==="duel"&&game.side===2){
+  if(game.towers[f]&&game.towers[f].o===2){try{sendActive({t:"r",f:f,to:t});}catch(e){}sfx("route");}
+  return;
+ }
+ if(setRoute(f,t,mySide()))sfx("route");
+}
+function doTrim(f){
+ if(!game||game.over)return;
+ if(game.mode==="duel"&&game.side===2){
+  if(game.towers[f]&&game.towers[f].o===2){try{sendActive({t:"x",f:f});}catch(e){}}
+  return;
+ }
+ if(trimRoute(f,mySide()))sfx("click");
+}
+</script>
+<script>
+/* ======== ЭКРАНЫ И РЕЖИМЫ ======== */
+function startSolo(){
+ sfx("click");loadAtt();
+ if(att.n<=0){toast("Нет попыток! Посмотри рекламу (+1) или подожди "+fmtTime(refillLeft()));return;}
+ att.n--;saveAtt();
+ newGame((lvl-1)%MAPS.length,"solo",1);
+ toGame();updateHud();
+}
+function openDuel(){sfx("click");showScr("duelPick");loadNetLibs(function(){});}
+function openJoin(){sfx("click");var r=$("joinRow");if(r.classList.contains("hidden"))r.classList.remove("hidden");}
+function filterCode(){var e=$("codeIn");var v=e.value.replace(/\D/g,"");if(v.length>4)v=v.slice(0,4);e.value=v;}
+function toGame(){
+ ["menu","duelPick","wait","errBox","endScr"].forEach(function(s){hide(s);});
+ show("gameWrap");resizeCv();
+ lastT=0;
+ if(!rafId)rafId=requestAnimationFrame(loop);
+}
+function updateHud(){
+ if(!game)return;
+ var el=$("hudL");
+ if(game.mode==="solo")el.textContent="Уровень "+lvl+" · "+game.mapName;
+ else el.textContent="Ты — "+(game.side===1?"синие":"красные")+" · "+game.mapName;
+ var nb=$("netBadge");
+ if(game.mode==="duel"&&net.chan){nb.classList.remove("hidden");nb.textContent=net.chan==="p2p"?"P2P":"релей";}
+ else nb.classList.add("hidden");
+}
+function showEnd(){
+ if(!game)return;
+ hide("wait");
+ var won=game.won;
+ var t=$("endTitle");
+ t.textContent=won?"Победа!":"Поражение";
+ t.style.color=won?"#2a9151":"#e5484d";
+ var sub=$("endSub"),ba=$("btnAgain");
+ if(game.mode==="solo"){
+  sub.textContent=won?("Уровень "+lvl+" пройден! Дальше интереснее"):"Красные и жёлтые уничтожили все твои башни";
+  loadAtt();
+  if(att.n>0){ba.classList.remove("hidden");ba.textContent="Играть снова (−1 попытка)";}
+  else{ba.classList.add("hidden");sub.textContent="Попытки кончились. Реклама в меню даст +1";}
+ }else{
+  sub.textContent=won?"Ты победил в дуэли!":"Соперник оказался сильнее";
+  if(game.side===1){ba.classList.remove("hidden");ba.textContent="Новый раунд";}
+  else{ba.classList.add("hidden");sub.textContent="Соперник оказался сильнее. Хост может начать новый раунд";}
+ }
+ show("endScr");
+ sfx(won?"win":"lose");
+}
+function againGame(){
+ sfx("click");
+ if(!game)return;
+ if(game.mode==="duel"){if(game.side===1)restartDuel();return;}
+ againSolo();
+}
+function againSolo(){
+ if(!game)return;
+ var won=game.won;hide("endScr");
+ if(won){lvl++;lsSet("tw_lvl",String(lvl));}
+ loadAtt();
+ if(att.n<=0){exitGame();toast("Попытки кончились. Посмотри рекламу или подожди "+fmtTime(refillLeft()));return;}
+ att.n--;saveAtt();
+ newGame((lvl-1)%MAPS.length,"solo",1);
+ toGame();updateHud();
+}
+function restartDuel(){
+ if(!game||game.mode!=="duel"||game.side!==1)return;
+ hide("endScr");
+ var mi=Math.floor(Math.random()*DMAPS.length);
+ newGame(mi,"duel",1);
+ netSend({t:"i",m:mi},true);
+ toGame();updateHud();
+}
+function exitGame(){
+ sfx("click");
+ if(game&&game.mode==="duel"&&net.chan){try{sendActive({t:"q"});}catch(e){}}
+ cleanupNet();
+ game=null;
+ hide("gameWrap");hide("endScr");
+ showScr("menu");
+}
+function copyCode(){
+ sfx("click");
+ var code=$("waitCode").textContent.replace(/\D/g,"");
+ if(!code){toast("Код ещё не готов");return;}
+ function ok(){var s=$("waitStat");if(s)s.textContent="Скопировано! Отправь код другу";}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(code).then(ok,function(){fallbackCopy(code,ok);});
+ }else fallbackCopy(code,ok);
+}
+function fallbackCopy(code,ok){
+ try{
+  var ta=document.createElement("textarea");ta.value=code;
+  ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+  ta.focus();ta.select();
+  var done=document.execCommand("copy");
+  document.body.removeChild(ta);
+  if(done)ok();else toast("Скопируй код вручную: "+code);
+ }catch(e){toast("Скопируй код вручную: "+code);}
+}
+function cancelWait(){
+ sfx("click");
+ cleanupNet();
+ showScr("menu");
+}
+function showErr(msg,retryFn){
+ clearWaitTimer();
+ $("errMsg").textContent=msg;
+ var b=$("errRetry");
+ if(retryFn){b.classList.remove("hidden");b.onclick=function(){sfx("click");retryFn();};}
+ else b.classList.add("hidden");
+ hide("wait");
+ showScr("errBox");
+}
+function showWait(role,code){
+ showScr("wait");
+ $("waitCode").textContent=code;
+ if(role==="host"){
+  $("waitTitle").textContent="Ваша комната";
+  $("waitStat").textContent="Подключаемся к сети…";
+ }else{
+  $("waitTitle").textContent="Подключение к комнате";
+  $("waitStat").textContent="Ищем комнату "+code+"…";
+ }
+ $("waitTimer").textContent="Осталось: 1:00";
+}
+function updateWaitStat(){
+ if(!$("wait")||$("wait").classList.contains("hidden"))return;
+ if(net.role==="host"&&!net.chan){
+  var hasP2P=net.p2pReady,hasMQ=net.mqs.length>0;
+  if(hasP2P||hasMQ)$("waitStat").textContent="Ожидание второго игрока…";
+ }
+}
+function clearWaitTimer(){
+ if(net.waitTimer){clearInterval(net.waitTimer);net.waitTimer=null;}
+}
+function startWaitTimer(role,code){
+ clearWaitTimer();
+ var end=Date.now()+60000;
+ net.waitTimer=setInterval(function(){
+  var left=end-Date.now();
+  var el=$("waitTimer");
+  if(game&&game.mode==="duel"&&!game.over){clearWaitTimer();return;}
+  if(el)el.textContent="Осталось: "+fmtTime(left);
+  if(left<=0){
+   clearWaitTimer();
+   if(role==="host")showErr("За 60 секунд никто не подключился. Убедись, что друг ввёл код "+code+" и у обоих есть интернет.",function(){hostRoom();});
+   else showErr("Не удалось подключиться к комнате "+code+" за 60 секунд. Проверь код и интернет.",function(){guestRoom();});
+  }
+ },250);
+}
+/* ======== СОСТОЯНИЕ СЕТИ ======== */
+var net={on:false,role:null,chan:null,code:"",p2p:null,p2pConn:null,g2pConn:null,p2pReady:false,mqs:[],mqActive:null,mqGuest:null,waitTimer:null,joinTimer:null,lastSt:0,lastMsg:0,lastGst:0};
+var ICE=[
+ {urls:"stun:stun.l.google.com:19302"},
+ {urls:"stun:stun1.l.google.com:19302"},
+ {urls:"stun:stun.cloudflare.com:3478"},
+ {urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},
+ {urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},
+ {urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}
+];
+var PEER_URLS=["https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js","https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"];
+var MQTT_URLS=["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js","https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"];
+var MQTTS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+var libsCache=null;
+function loadSeq(urls,cb){
+ var i=0;
+ (function next(){
+  if(i>=urls.length){cb(false);return;}
+  var s=document.createElement("script");
+  s.src=urls[i++];
+  s.onload=function(){cb(true);};
+  s.onerror=next;
+  document.head.appendChild(s);
+ })();
+}
+function loadNetLibs(cb){
+ if(libsCache){cb(libsCache.peer,libsCache.mq);return;}
+ loadSeq(PEER_URLS,function(ok){
+  var p=!!(ok&&window.Peer);
+  loadSeq(MQTT_URLS,function(ok2){
+   var m=!!(ok2&&window.mqtt);
+   libsCache={peer:p,mq:m};
+   cb(p,m);
+  });
+ });
+}
+function ctlTopic(c){return "twm-a1/room/"+c+"/ctl";}
+function stTopic(c){return "twm-a1/room/"+c+"/st";}
+function safeParse(d){try{if(typeof d==="string")return JSON.parse(d);if(d&&typeof d==="object")return d;}catch(e){}return null;}
+function sendActive(obj){
+ if(!net.chan)return;
+ var s;
+ try{s=JSON.stringify(obj);}catch(e){return;}
+ if(net.chan==="p2p"){var c=game&&game.side===1?net.p2pConn:net.g2pConn;if(c)try{c.send(s);}catch(e){}}
+ else if(net.chan==="mqtt"){var m=net.mqActive||net.mqGuest;if(m)try{m.publish((game&&game.side===1?stTopic(net.code):ctlTopic(net.code)),s,{qos:0});}catch(e){}}
+}
+function netSend(obj,force){
+ if(!game||game.mode!=="duel"||game.side!==1)return;
+ var now=Date.now();
+ if(!force&&now-net.lastSt<100)return;
+ net.lastSt=now;
+ sendActive(obj);
+}
+function netLost(msg){
+ clearWaitTimer();
+ if(game&&game.over){cleanupNet();return;}
+ cleanupNet();
+ showErr(msg||"Соединение потеряно",null);
+}
+function netWatch(){
+ setInterval(function(){
+  if(!game||game.mode!=="duel"||!net.chan)return;
+  var now=Date.now();
+  if(game.over)return;
+  if(game.side===2){
+   if(now-net.lastMsg>8000){netLost("Соединение потеряно — хост не отвечает");return;}
+   try{sendActive({t:"p"});}catch(e){}
+  }else{
+   if(now-net.lastGst>12000){netLost("Соперник отключился");return;}
+  }
+ },1000);
+}
+function tearOthers(){
+ if(net.chan!=="p2p"){if(net.p2p){try{net.p2p.destroy();}catch(e){}}net.p2p=null;net.p2pConn=null;net.g2pConn=null;net.p2pReady=false;}
+ if(net.chan!=="mqtt"){net.mqs.forEach(function(c){try{c.end(true);}catch(e){}});net.mqs=[];net.mqActive=null;net.mqGuest=null;}
+ else if(net.mqActive){net.mqs.forEach(function(c){if(c!==net.mqActive){try{c.end(true);}catch(e){}}});net.mqs=[net.mqActive];}
+}
+function cleanupNet(){
+ clearWaitTimer();
+ if(net.joinTimer){clearInterval(net.joinTimer);net.joinTimer=null;}
+ if(net.p2p){try{net.p2p.destroy();}catch(e){}}
+ net.mqs.forEach(function(c){try{c.end(true);}catch(e){}});
+ net.p2p=null;net.p2pConn=null;net.g2pConn=null;net.p2pReady=false;
+ net.mqs=[];net.mqActive=null;net.mqGuest=null;
+ net.chan=null;net.on=false;net.role=null;net.code="";net.lastSt=0;net.lastMsg=0;net.lastGst=0;
+}
+/* ======== ХОСТ ======== */
+function hostRoom(){
+ sfx("click");
+ cleanupNet();
+ var code=String(1000+Math.floor(Math.random()*9000));
+ net.on=true;net.role="host";net.code=code;
+ showWait("host",code);
+ startWaitTimer("host",code);
+ loadNetLibs(function(pOk,mOk){
+  if(!net.on||net.role!=="host")return;
+  if(pOk)hostP2P(code);
+  if(mOk)hostMQTT(code);
+  updateWaitStat();
+  if(!pOk&&!mOk)showErr("Не удалось загрузить сетевые модули. Проверь интернет и попробуй снова.",function(){hostRoom();});
+ });
+}
+function hostP2P(code){
+ if(!window.Peer||!net.on||net.role!=="host")return;
+ try{net.p2p=new Peer("twmga1"+code,{config:{iceServers:ICE},debug:0});}catch(e){return;}
+ net.p2p.on("open",function(){net.p2pReady=true;updateWaitStat();});
+ net.p2p.on("connection",function(c){
+  c.on("open",function(){
+   if(!net.on||net.role!=="host")return;
+   if(net.chan){try{c.close();}catch(e){}return;}
+   c.on("data",function(d){onGuestMsg(safeParse(d),"p2p",c);});
+   c.on("close",function(){if(net.chan==="p2p"&&game&&!game.over)netLost("Соперник отключился");});
+   c.on("error",function(){if(net.chan==="p2p"&&game&&!game.over)netLost("Соединение потеряно");});
+   net.p2pConn=c;
+  });
+ });
+ net.p2p.on("error",function(e){
+  if(e&&e.type==="unavailable-id"&&!net.chan&&net.on){
+   setTimeout(function(){
+    if(!net.on||net.role!=="host"||net.chan)return;
+    try{if(net.p2p){net.p2p.destroy();}}catch(x){}
+    net.p2p=null;net.p2pReady=false;
+    var nc=String(1000+Math.floor(Math.random()*9000));
+    net.code=nc;$("waitCode").textContent=nc;
+    hostP2P(nc);hostMQTT(nc);
+   },60);
+  }else updateWaitStat();
+ });
+}
+function hostMQTT(code){
+ if(!window.mqtt||!net.on||net.role!=="host")return;
+ MQTTS.forEach(function(url){
+  if(!net.on||net.role!=="host"||net.chan)return;
+  var c;
+  try{c=mqtt.connect(url,{connectTimeout:7000,keepalive:30,reconnectPeriod:4000,clientId:"twmh"+Date.now().toString(36)+Math.floor(Math.random()*1e4)});}catch(e){return;}
+  net.mqs.push(c);
+  c.on("connect",function(){try{c.subscribe(ctlTopic(code),{qos:0});}catch(e){}updateWaitStat();});
+  c.on("message",function(topic,payload){
+   if(topic!==ctlTopic(net.code))return;
+   var d=safeParse(payload.toString());
+   onGuestMsg(d,"mqtt",c);
+  });
+ });
+}
+function onGuestMsg(d,chan,carrier){
+ if(!d||typeof d!=="object")return;
+ net.lastGst=Date.now();
+ if(d.t==="j"){
+  if(net.role!=="host")return;
+  if(typeof d.c!=="string"||d.c!==net.code)return;
+  if(!net.chan){
+   net.chan=chan;
+   if(chan==="p2p")net.p2pConn=carrier;else net.mqActive=carrier;
+   tearOthers();
+   clearWaitTimer();
+   var mi=Math.floor(Math.random()*DMAPS.length);
+   newGame(mi,"duel",1);
+   netSend({t:"i",m:mi},true);
+   toGame();updateHud();sfx("cap");
+   toast("Игрок подключился!",1500);
+  }
+  return;
+ }
+ if(d.t==="r"||d.t==="x"){
+  if(!game||game.mode!=="duel"||game.side!==1||game.over)return;
+  var lim=game.towers.length;
+  if(!isF(d.f))return;
+  var f=Math.floor(d.f);
+  if(f<0||f>=lim)return;
+  if(game.towers[f].o!==2)return;
+  if(d.t==="r"){if(!isF(d.to))return;var tt=Math.floor(d.to);if(tt<0||tt>=lim)return;setRoute(f,tt,2);}
+  else trimRoute(f,2);
+  netSend(buildState(),true);
+  return;
+ }
+}
+/* ======== ГОСТЬ ======== */
+function guestRoom(){
+ sfx("click");
+ var code=String($("codeIn").value||"").replace(/\D/g,"");
+ if(code.length!==4){toast("Введи код из 4 цифр");return;}
+ cleanupNet();
+ net.on=true;net.role="guest";net.code=code;
+ showWait("guest",code);
+ startWaitTimer("guest",code);
+ loadNetLibs(function(pOk,mOk){
+  if(!net.on||net.role!=="guest")return;
+  if(pOk)guestP2P(code);
+  if(mOk)guestMQTT(code);
+  if(!pOk&&!mOk)showErr("Не удалось загрузить сетевые модули. Проверь интернет и попробуй снова.",function(){guestRoom();});
+ });
+}
+function guestP2P(code){
+ if(!window.Peer||!net.on||net.role!=="guest")return;
+ try{net.p2p=new Peer({config:{iceServers:ICE},debug:0});}catch(e){return;}
+ net.p2p.on("open",function(){
+  if(!net.on||net.role!=="guest"||net.chan)return;
+  try{
+   var conn=net.p2p.connect("twmga1"+code,{reliable:true});
+   conn.on("open",function(){net.g2pConn=conn;});
+   conn.on("data",function(d){onHostMsg(safeParse(d),"p2p",conn);});
+   conn.on("close",function(){if(net.chan==="p2p"&&game&&!game.over)netLost("Соединение потеряно");});
+   conn.on("error",function(){if(net.chan==="p2p"&&game&&!game.over)netLost("Соединение потеряно");});
+  }catch(e){}
+ });
+ net.p2p.on("error",function(){if(net.chan==="p2p"&&game&&!game.over)netLost("Соединение потеряно");});
+}
+function guestMQTT(code){
+ if(!window.mqtt||!net.on||net.role!=="guest")return;
+ MQTTS.forEach(function(url){
+  if(!net.on||net.role!=="guest"||net.chan)return;
+  var c;
+  try{c=mqtt.connect(url,{connectTimeout:7000,keepalive:30,reconnectPeriod:4000,clientId:"twmg"+Date.now().toString(36)+Math.floor(Math.random()*1e4)});}catch(e){return;}
+  net.mqs.push(c);net.mqGuest=c;
+  c.on("connect",function(){
+   try{c.subscribe(stTopic(code),{qos:0});}catch(e){}
+   try{c.publish(ctlTopic(code),JSON.stringify({t:"j",c:code}),{qos:0});}catch(e){}
+   updateWaitStat();
+  });
+  c.on("message",function(topic,payload){
+   if(topic!==stTopic(code))return;
+   onHostMsg(safeParse(payload.toString()),"mqtt",c);
+  });
+  c.on("error",function(){});
+ });
+ if(!net.joinTimer)net.joinTimer=setInterval(function(){
+  if(!net.on||net.role!=="guest"||net.chan)return;
+  net.mqs.forEach(function(c){try{c.publish(ctlTopic(net.code),JSON.stringify({t:"j",c:net.code}),{qos:0});}catch(e){}});
+ },2500);
+}
+function onHostMsg(d,chan,carrier){
+ if(!d||typeof d!=="object")return;
+ net.lastMsg=Date.now();
+ if(d.t==="i"){
+  if(net.role!=="guest")return;
+  var m=isF(d.m)?Math.floor(d.m):0;
+  if(!(m>=0&&m<DMAPS.length))m=0;
+  if(!net.chan){
+   net.chan=chan;
+   if(chan==="p2p")net.g2pConn=carrier;else net.mqGuest=carrier;
+   tearOthers();clearWaitTimer();hide("wait");
+   newGame(m,"duel",2);
+   toGame();updateHud();sfx("cap");
+  }else if(game&&game.over){
+   newGame(m,"duel",2);
+   hide("endScr");
+   toGame();updateHud();
+  }
+  return;
+ }
+ if(d.t==="s"){
+  if(game&&game.mode==="duel"&&game.side===2&&!game.over){
+   try{applyState(d);}catch(e){netLost("Ошибка синхронизации");}
+  }
+  return;
+ }
+ if(d.t==="e"){
+  if(game&&game.mode==="duel"&&game.side===2&&!game.over){
+   game.over=true;game.won=(d.w===2);game.winner=d.w;
+   setTimeout(function(){if(game&&game.over)showEnd();},400);
+  }
+  return;
+ }
+ if(d.t==="q"){netLost("Соперник вышел из игры");return;}
+}
+/* ======== СТАРТ ======== */
+function initAll(){
+ resizeCv();
+ loadAtt();
+ showScr("menu");
+ updateMenu();
+ setInterval(menuTick,500);
+ cv=$("cv");ctx=cv.getContext("2d");
+ cv.addEventListener("pointerdown",onDown,false);
+ cv.addEventListener("pointermove",onMove,false);
+ cv.addEventListener("pointerup",onUp,false);
+ cv.addEventListener("pointercancel",function(){if(game)game.drag=null;},false);
+ document.addEventListener("touchmove",function(e){if(game)e.preventDefault();},{passive:false});
+ netWatch();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initAll);
+else initAll();
+</script>
+</body>
+</html>
